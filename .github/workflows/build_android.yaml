@@ -38,7 +38,18 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
 
       - name: Build release APK
-        run: ./gradlew --no-daemon assembleRelease
+        shell: bash
+        run: |
+          set +e
+          ./gradlew --no-daemon assembleRelease --stacktrace > build-output.log 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            summary=$(tail -n 35 build-output.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g' | cut -c1-4000)
+            echo "::error title=Gradle build failed::$summary"
+            tail -n 35 build-output.log
+            exit "$status"
+          fi
+          cat build-output.log
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
