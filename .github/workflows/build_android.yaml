@@ -1,0 +1,49 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "Android/**"
+      - ".github/workflows/build_android.yaml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "Android/**"
+      - ".github/workflows/build_android.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  build_apk:
+    name: Build and package Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./Android/src
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install Android SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
+
+      - name: Build release APK
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: n3-instant-media-search-apk
+          path: Android/src/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
