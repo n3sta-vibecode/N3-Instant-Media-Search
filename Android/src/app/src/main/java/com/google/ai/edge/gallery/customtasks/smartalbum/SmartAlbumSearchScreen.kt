@@ -1660,9 +1660,9 @@ private fun SelectionBottomBar(
             imageVector = Icons.Filled.Delete,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(30.dp),
           )
-          Spacer(modifier = Modifier.width(4.dp))
+          Spacer(modifier = Modifier.width(6.dp))
           Text(
             text = stringResource(R.string.smartalbum_remove),
             style = MaterialTheme.typography.labelMedium,
@@ -3516,6 +3516,30 @@ private fun PhotoGridTile(
             )
           }
         }
+      }
+    }
+
+    if (bitmap == null && !match.asset.isDocument) {
+      Column(
+        modifier = Modifier.fillMaxSize().padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+      ) {
+        Icon(
+          imageVector = if (match.asset.isVideo) Icons.Outlined.Image else Icons.Outlined.Description,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(36.dp),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+          text = match.asset.displayName,
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurface,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+          textAlign = TextAlign.Center,
+        )
       }
     }
 

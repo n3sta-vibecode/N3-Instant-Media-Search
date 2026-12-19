@@ -582,21 +582,13 @@ class DefaultPhotoLibraryService(
    */
   internal fun queryDocumentAssets(removedIds: Set<String>): List<PhotoAsset> {
     val assets = mutableListOf<PhotoAsset>()
-    val mimeTypes =
-      listOf(
-        "application/pdf",
-        "text/plain",
-        "text/markdown",
-        "text/csv",
-        "application/msword",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "application/vnd.ms-excel",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "application/vnd.ms-powerpoint",
-        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        "application/rtf",
-        "application/epub+zip",
-      )
+    // Include arbitrary user files (source, archives, packages, audio, fonts, office and
+    // configuration formats) rather than maintaining a brittle MIME allow-list. Animated GIFs
+    // are also exposed as file assets; still-image/video rows remain in their dedicated queries.
+    val selection = "${MediaStore.Files.FileColumns.MIME_TYPE} IS NOT NULL AND " +
+      "(${MediaStore.Files.FileColumns.MIME_TYPE} NOT LIKE 'image/%' OR " +
+      "${MediaStore.Files.FileColumns.MIME_TYPE} = 'image/gif') AND " +
+      "${MediaStore.Files.FileColumns.MIME_TYPE} NOT LIKE 'video/%'"
     val projection =
       arrayOf(
         MediaStore.Files.FileColumns._ID,
@@ -605,15 +597,13 @@ class DefaultPhotoLibraryService(
         MediaStore.Files.FileColumns.SIZE,
         MediaStore.Files.FileColumns.DATE_MODIFIED,
       )
-    val selection =
-      mimeTypes.joinToString(" OR ") { "${MediaStore.Files.FileColumns.MIME_TYPE} = ?" }
     try {
       context.contentResolver
         .query(
           MediaStore.Files.getContentUri("external"),
           projection,
           selection,
-          mimeTypes.toTypedArray(),
+          null,
           "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC",
         )
         ?.use { cursor ->
