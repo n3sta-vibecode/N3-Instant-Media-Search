@@ -54,10 +54,36 @@ jobs:
           fi
           cat build-output.log
 
+      - name: Package Android Studio project
+        shell: bash
+        run: |
+          zip -r "$RUNNER_TEMP/n3-instant-media-search-android-studio.zip" . \
+            -x './.gradle/*' './*/build/*' './build/*' './app/build/*'
+
       - name: Upload APK artifact
+        id: upload_apk
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: n3-instant-media-search-apk
           path: Android/src/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Retry APK artifact upload
+        if: steps.upload_apk.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: n3-instant-media-search-apk
+          path: Android/src/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+      - name: Upload Android Studio project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: n3-instant-media-search-android-studio
+          path: ${{ runner.temp }}/n3-instant-media-search-android-studio.zip
           if-no-files-found: error
           retention-days: 14
