@@ -1511,19 +1511,22 @@ class DefaultPhotoLibraryService(
           return@withContext try {
             context.contentResolver.openFileDescriptor(asset.contentUri, "r")?.use { descriptor ->
               PdfRenderer(descriptor).use { renderer ->
-                if (renderer.pageCount == 0) return@use null
-                renderer.openPage(0).use { page ->
-                  val longestSide = maxOf(page.width, page.height).toFloat()
-                  val scale = if (targetDimension > 0) targetDimension / longestSide else 1f
-                  val preview =
-                    Bitmap.createBitmap(
-                      (page.width * scale).toInt().coerceAtLeast(1),
-                      (page.height * scale).toInt().coerceAtLeast(1),
-                      Bitmap.Config.ARGB_8888,
-                    )
-                  preview.eraseColor(android.graphics.Color.WHITE)
-                  page.render(preview, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                  preview
+                if (renderer.pageCount == 0) {
+                  null
+                } else {
+                  renderer.openPage(0).use { page ->
+                    val longestSide = maxOf(page.width, page.height).toFloat()
+                    val scale = if (targetDimension > 0) targetDimension / longestSide else 1f
+                    val preview =
+                      Bitmap.createBitmap(
+                        (page.width * scale).toInt().coerceAtLeast(1),
+                        (page.height * scale).toInt().coerceAtLeast(1),
+                        Bitmap.Config.ARGB_8888,
+                      )
+                    preview.eraseColor(android.graphics.Color.WHITE)
+                    page.render(preview, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    preview
+                  }
                 }
               }
             }

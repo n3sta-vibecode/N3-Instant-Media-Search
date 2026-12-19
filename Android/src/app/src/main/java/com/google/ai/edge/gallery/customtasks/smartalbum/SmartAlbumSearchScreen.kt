@@ -1514,8 +1514,9 @@ private fun BackgroundAssetGridTile(
           overflow = TextOverflow.Ellipsis,
           textAlign = TextAlign.Center,
         )
+        val fileType = asset.displayName.substringAfterLast('.', "DATEI").uppercase()
         Text(
-          "${asset.displayName.substringAfterLast('.', "DATEI").uppercase()} · ${formatFileSize(asset.sizeBytes)}",
+          "$fileType · ${formatFileSize(asset.sizeBytes)}",
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
@@ -3485,8 +3486,9 @@ private fun PhotoGridTile(
             textAlign = TextAlign.Center,
           )
           Spacer(modifier = Modifier.height(4.dp))
+          val fileType = match.asset.displayName.substringAfterLast('.', "DATEI").uppercase()
           Text(
-            text = "${match.asset.displayName.substringAfterLast('.', "DATEI").uppercase()} · ${formatFileSize(match.asset.sizeBytes)}",
+            text = "$fileType · ${formatFileSize(match.asset.sizeBytes)}",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
