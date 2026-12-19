@@ -117,6 +117,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.CropOriginal
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Info
@@ -696,7 +697,14 @@ fun SmartAlbumSearchScreen(
                             )
                           }
                         DropdownMenuItem(
-                          text = { Text("Dateien einschliessen") },
+                          text = { Text("Alle Dateien ansehen") },
+                          leadingIcon = {
+                            Icon(
+                              imageVector = Icons.Outlined.FolderOpen,
+                              contentDescription = null,
+                              modifier = Modifier.size(24.dp),
+                            )
+                          },
                           trailingIcon = {
                             Switch(
                               checked = includeFiles,
@@ -2022,7 +2030,11 @@ private fun PhotoDetailDialog(
                       shareCurrent()
                     }
                   ) {
-                    Icon(Icons.Outlined.Share, contentDescription = "Share")
+                    Icon(
+                      Icons.Outlined.Share,
+                      contentDescription = "Exportieren / teilen",
+                      modifier = Modifier.size(24.dp),
+                    )
                   }
                   if (!currentMatch.asset.isVideo) {
                     IconButton(
@@ -2031,7 +2043,11 @@ private fun PhotoDetailDialog(
                         showEditor = true
                       }
                     ) {
-                      Icon(Icons.Default.Edit, contentDescription = "Bearbeiten")
+                      Icon(
+                        Icons.Default.Edit,
+                        contentDescription = "Bearbeiten",
+                        modifier = Modifier.size(24.dp),
+                      )
                     }
                   }
                   IconButton(
@@ -2040,7 +2056,11 @@ private fun PhotoDetailDialog(
                       showDeletePhotoConfirmation = true
                     }
                   ) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Löschen")
+                    Icon(
+                      Icons.Outlined.Delete,
+                      contentDescription = "Löschen",
+                      modifier = Modifier.size(24.dp),
+                    )
                   }
                   IconButton(
                     onClick = {

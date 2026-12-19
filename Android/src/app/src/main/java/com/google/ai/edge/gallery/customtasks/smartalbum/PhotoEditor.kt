@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -280,6 +281,25 @@ fun PhotoEditorDialog(
     transformPoints { p ->
       if (clockwise) Offset(1f - p.y, p.x) else Offset(p.y, 1f - p.x)
     }
+  }
+
+  fun setCropAspect(ratio: Float?) {
+    val bitmap = baseBitmap ?: return
+    if (ratio == null) {
+      cropRect = Rect(0.0f, 0.0f, 1.0f, 1.0f)
+      return
+    }
+    val imageAspect = bitmap.width.toFloat() / bitmap.height
+    val normalizedWidthPerHeight = ratio / imageAspect
+    var width = 0.82f
+    var height = width / normalizedWidthPerHeight
+    if (height > 0.82f) {
+      height = 0.82f
+      width = height * normalizedWidthPerHeight
+    }
+    val left = (1f - width) / 2f
+    val top = (1f - height) / 2f
+    cropRect = Rect(left, top, left + width, top + height)
   }
 
   fun applyCrop() {
@@ -549,6 +569,7 @@ fun PhotoEditorDialog(
               )
               // Redraw tick read so Compose recomposes the overlay on edits.
               val tick = redrawTick
+              val cropAccentColor = MaterialTheme.colorScheme.primary
               Canvas(modifier = Modifier.fillMaxSize()) {
                 if (tick < 0) return@Canvas
                 val allStrokes =
@@ -600,9 +621,20 @@ fun PhotoEditorDialog(
                     topLeft = Offset(rect.right, rect.top),
                     size = Size(size.width - rect.right, rect.height),
                   )
-                  drawRect(Color.White, topLeft = rect.topLeft, size = rect.size, style = Stroke(3f))
+                  val accent = cropAccentColor
+                  // Rule-of-thirds guides inside the retained area, with a high-contrast
+                  // Material-blue frame and touch-friendly corner handles.
+                  for (step in 1..2) {
+                    val x = rect.left + rect.width * step / 3f
+                    val y = rect.top + rect.height * step / 3f
+                    drawLine(Color.White.copy(alpha = 0.72f), Offset(x, rect.top), Offset(x, rect.bottom), 1.5f)
+                    drawLine(Color.White.copy(alpha = 0.72f), Offset(rect.left, y), Offset(rect.right, y), 1.5f)
+                  }
+                  drawRect(accent, topLeft = rect.topLeft, size = rect.size, style = Stroke(3.dp.toPx()))
                   listOf(rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight).forEach {
-                    drawCircle(Color.White, radius = 14f, center = it)
+                    drawCircle(Color.White, radius = 10.dp.toPx(), center = it)
+                    drawCircle(accent, radius = 10.dp.toPx(), center = it, style = Stroke(2.5.dp.toPx()))
+                    drawCircle(accent, radius = 2.5.dp.toPx(), center = it)
                   }
                 }
               }
@@ -714,26 +746,59 @@ fun PhotoEditorDialog(
               )
             }
             EditorTool.CROP -> {
-              Text(
-                "Ecken ziehen zum Zuschneiden, Mitte ziehen zum Verschieben.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { applyCrop() }) {
-                  Icon(Icons.Default.Crop, contentDescription = null)
-                  Spacer(Modifier.width(4.dp))
-                  Text("Zuschnitt anwenden")
-                }
-                TextButton(
-                  onClick = {
-                    cropRect = Rect(0.1f, 0.1f, 0.9f, 0.9f)
-                    tool = EditorTool.DRAW
-                  }
+              Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 2.dp,
+              ) {
+                Column(
+                  modifier = Modifier.fillMaxWidth().padding(16.dp),
+                  verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                  Icon(Icons.Default.Clear, contentDescription = null)
-                  Spacer(Modifier.width(4.dp))
-                  Text("Abbrechen")
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                      Icons.Default.AspectRatio,
+                      contentDescription = null,
+                      tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                      Text("Zuschneiden", style = MaterialTheme.typography.titleSmall)
+                      Text(
+                        "Ziehe Ecken zum Anpassen oder die Fläche zum Verschieben.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    }
+                    TextButton(onClick = { setCropAspect(null) }) { Text("Original") }
+                  }
+                  Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("1:1" to 1f, "4:3" to (4f / 3f), "16:9" to (16f / 9f)).forEach { (label, ratio) ->
+                      FilterChip(
+                        selected = false,
+                        onClick = { setCropAspect(ratio) },
+                        label = { Text(label) },
+                        leadingIcon = { Icon(Icons.Default.AspectRatio, contentDescription = null) },
+                      )
+                    }
+                  }
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    TextButton(onClick = { cropRect = Rect(0.1f, 0.1f, 0.9f, 0.9f) }) {
+                      Icon(Icons.Default.Clear, contentDescription = null)
+                      Spacer(Modifier.width(6.dp))
+                      Text("Zurücksetzen")
+                    }
+                    Button(onClick = { applyCrop() }, modifier = Modifier.weight(1f)) {
+                      Icon(Icons.Default.Check, contentDescription = null)
+                      Spacer(Modifier.width(8.dp))
+                      Text("Zuschnitt übernehmen")
+                    }
+                  }
                 }
               }
             }
