@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Copyright 2026 Google LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<!-- N3 Instant Media Search splash mark; the original Gallery mark is replaced. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="432dp"
+    android:height="432dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <path
+      android:pathData="M50,24a26,26 0,1 0,0 52a26,26 0,0 0,0 -52z"
+      android:fillColor="#00000000"
+      android:strokeColor="#FF1A73E8"
+      android:strokeWidth="8" />
+  <path
+      android:pathData="M69,69l19,19"
+      android:fillColor="#00000000"
+      android:strokeColor="#FF1A73E8"
+      android:strokeWidth="10"
+      android:strokeLineCap="round" />
+  <path
+      android:fillColor="#FF1A73E8"
+      android:pathData="M49,36l4,9l9,4l-9,4l-4,9l-4,-9l-9,-4l9,-4z" />
+</vector>
