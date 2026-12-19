@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -366,18 +367,12 @@ fun PhotoEditorDialog(
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
       Column(modifier = Modifier.fillMaxSize()) {
         Row(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           IconButton(onClick = onDismiss) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
           }
-          Text(
-            "Bild bearbeiten",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
-          )
           IconButton(onClick = { undo() }, enabled = actionOrder.isNotEmpty()) {
             Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Rückgängig")
           }
@@ -387,13 +382,18 @@ fun PhotoEditorDialog(
           IconButton(onClick = { rotate(clockwise = true) }, enabled = baseBitmap != null) {
             Icon(Icons.Default.RotateRight, contentDescription = "Rechts drehen")
           }
-          Button(onClick = { save() }, enabled = baseBitmap != null && !saving) {
+          Button(
+            onClick = { save() },
+            modifier = Modifier.weight(1f),
+            enabled = baseBitmap != null && !saving,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+          ) {
             if (saving) {
               CircularProgressIndicator(modifier = Modifier.size(18.dp))
             } else {
               Icon(Icons.Default.Check, contentDescription = null)
               Spacer(Modifier.width(4.dp))
-              Text("Speichern")
+              Text("Speichern", maxLines = 1, softWrap = false)
             }
           }
         }
