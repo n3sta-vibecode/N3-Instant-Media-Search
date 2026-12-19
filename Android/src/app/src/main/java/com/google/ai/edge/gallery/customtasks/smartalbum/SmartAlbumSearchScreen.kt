@@ -103,6 +103,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FastForward
@@ -116,7 +117,6 @@ import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.CropOriginal
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ImageSearch
@@ -1612,10 +1612,10 @@ private fun SelectionBottomBar(
           modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
         ) {
           Icon(
-            imageVector = Icons.Outlined.Delete,
+            imageVector = Icons.Filled.Delete,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(24.dp),
           )
           Spacer(modifier = Modifier.width(4.dp))
           Text(
@@ -2057,9 +2057,9 @@ private fun PhotoDetailDialog(
                     }
                   ) {
                     Icon(
-                      Icons.Outlined.Delete,
+                      Icons.Filled.Delete,
                       contentDescription = "Löschen",
-                      modifier = Modifier.size(24.dp),
+                      modifier = Modifier.size(28.dp),
                     )
                   }
                   IconButton(

@@ -39,6 +39,7 @@ import com.google.ai.edge.gallery.data.MODEL_INFO_ICON_SIZE
 import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.data.ModelDownloadStatus
 import com.google.ai.edge.gallery.data.ModelDownloadStatusType
+import com.google.ai.edge.gallery.data.BuiltInTaskId
 import com.google.ai.edge.gallery.data.Task
 import com.google.ai.edge.gallery.ui.common.getTaskBgGradientColors
 import com.google.ai.edge.gallery.ui.theme.customColors
@@ -57,7 +58,9 @@ fun StatusIcon(
     modifier = modifier,
   ) {
     val color =
-      if (task != null) {
+      if (task?.id == BuiltInTaskId.SMART_ALBUM) {
+        MaterialTheme.colorScheme.primary
+      } else if (task != null) {
         getTaskBgGradientColors(task = task).getOrNull(1) ?: MaterialTheme.colorScheme.primary
       } else {
         MaterialTheme.colorScheme.primary

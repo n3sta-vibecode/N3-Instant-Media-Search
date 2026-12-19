@@ -113,7 +113,9 @@ class SmartAlbumTask @Inject constructor(@ApplicationContext private val context
     }
   }
 
-  override val keepModelAlive: Boolean = false
+  // Keep the initialized embedder hot while navigating between gallery/search screens.
+  // Cold-starting the NPU model again can take a long time on device.
+  override val keepModelAlive: Boolean = true
 
   private fun cleanUpModel(context: Context, model: Model) {
     val modelPath = model.getPath(context)

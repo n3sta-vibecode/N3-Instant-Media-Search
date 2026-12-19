@@ -258,6 +258,7 @@ fun PhotoEditorDialog(
   val actionOrder = remember { mutableStateListOf<String>() } // "stroke" / "text"
   var currentStroke by remember { mutableStateOf<List<Offset>>(emptyList()) }
   var cropRect by remember { mutableStateOf(Rect(0.1f, 0.1f, 0.9f, 0.9f)) }
+  var cropDragHandle by remember { mutableIntStateOf(-2) }
   var redrawTick by remember { mutableIntStateOf(0) }
 
   LaunchedEffect(asset.id) {
@@ -516,48 +517,56 @@ fun PhotoEditorDialog(
                           },
                         )
                       EditorTool.CROP ->
-                        detectDragGestures { change, dragAmount ->
-                          change.consume()
-                          val pos =
-                            Offset(change.position.x / size.width, change.position.y / size.height)
-                          val dx = dragAmount.x / size.width
-                          val dy = dragAmount.y / size.height
-                          val corners =
-                            listOf(
-                              Offset(cropRect.left, cropRect.top),
-                              Offset(cropRect.right, cropRect.top),
-                              Offset(cropRect.left, cropRect.bottom),
-                              Offset(cropRect.right, cropRect.bottom),
-                            )
-                          val nearest =
-                            corners.indices.minByOrNull {
-                              abs(corners[it].x - pos.x) + abs(corners[it].y - pos.y)
+                        detectDragGestures(
+                          onDragStart = { offset ->
+                            val point = Offset(offset.x / size.width, offset.y / size.height)
+                            val corners =
+                              listOf(
+                                Offset(cropRect.left, cropRect.top),
+                                Offset(cropRect.right, cropRect.top),
+                                Offset(cropRect.left, cropRect.bottom),
+                                Offset(cropRect.right, cropRect.bottom),
+                              )
+                            val nearest = corners.indices.minByOrNull {
+                              abs(corners[it].x - point.x) + abs(corners[it].y - point.y)
                             } ?: 0
-                          var l = cropRect.left
-                          var t = cropRect.top
-                          var r = cropRect.right
-                          var b = cropRect.bottom
-                          if (abs(corners[nearest].x - pos.x) < 0.15f &&
-                              abs(corners[nearest].y - pos.y) < 0.15f) {
-                            when (nearest) {
+                            cropDragHandle =
+                              if (abs(corners[nearest].x - point.x) < 0.11f &&
+                                abs(corners[nearest].y - point.y) < 0.11f
+                              ) nearest else if (cropRect.contains(point)) -1 else -2
+                          },
+                          onDrag = { change, dragAmount ->
+                            change.consume()
+                            if (cropDragHandle == -2) return@detectDragGestures
+                            val dx = dragAmount.x / size.width
+                            val dy = dragAmount.y / size.height
+                            var l = cropRect.left
+                            var t = cropRect.top
+                            var r = cropRect.right
+                            var b = cropRect.bottom
+                            when (cropDragHandle) {
+                              -1 -> {
+                                val width = r - l
+                                val height = b - t
+                                l = (l + dx).coerceIn(0f, 1f - width)
+                                t = (t + dy).coerceIn(0f, 1f - height)
+                                r = l + width
+                                b = t + height
+                              }
                               0 -> { l += dx; t += dy }
                               1 -> { r += dx; t += dy }
                               2 -> { l += dx; b += dy }
-                              else -> { r += dx; b += dy }
+                              3 -> { r += dx; b += dy }
                             }
-                          } else {
-                            l += dx; r += dx; t += dy; b += dy
-                            if (l < 0f) { r -= l; l = 0f }
-                            if (t < 0f) { b -= t; t = 0f }
-                            if (r > 1f) { l -= r - 1f; r = 1f }
-                            if (b > 1f) { t -= b - 1f; b = 1f }
-                          }
-                          l = l.coerceIn(0f, 0.95f)
-                          t = t.coerceIn(0f, 0.95f)
-                          r = r.coerceIn(l + 0.05f, 1f)
-                          b = b.coerceIn(t + 0.05f, 1f)
-                          cropRect = Rect(l, t, r, b)
-                        }
+                            l = l.coerceIn(0f, 0.95f)
+                            t = t.coerceIn(0f, 0.95f)
+                            r = r.coerceIn(l + 0.05f, 1f)
+                            b = b.coerceIn(t + 0.05f, 1f)
+                            cropRect = Rect(l, t, r, b)
+                          },
+                          onDragEnd = { cropDragHandle = -2 },
+                          onDragCancel = { cropDragHandle = -2 },
+                        )
                     }
                   }
             ) {
@@ -630,12 +639,17 @@ fun PhotoEditorDialog(
                     drawLine(Color.White.copy(alpha = 0.72f), Offset(x, rect.top), Offset(x, rect.bottom), 1.5f)
                     drawLine(Color.White.copy(alpha = 0.72f), Offset(rect.left, y), Offset(rect.right, y), 1.5f)
                   }
-                  drawRect(accent, topLeft = rect.topLeft, size = rect.size, style = Stroke(3.dp.toPx()))
-                  listOf(rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight).forEach {
-                    drawCircle(Color.White, radius = 10.dp.toPx(), center = it)
-                    drawCircle(accent, radius = 10.dp.toPx(), center = it, style = Stroke(2.5.dp.toPx()))
-                    drawCircle(accent, radius = 2.5.dp.toPx(), center = it)
-                  }
+                  val handleLength = min(28.dp.toPx(), min(rect.width, rect.height) / 4f)
+                  val handleStroke = 4.dp.toPx()
+                  // Gallery-style L-shaped corner grips: clearer than small draggable dots.
+                  drawLine(accent, rect.topLeft, Offset(rect.left + handleLength, rect.top), handleStroke, cap = StrokeCap.Round)
+                  drawLine(accent, rect.topLeft, Offset(rect.left, rect.top + handleLength), handleStroke, cap = StrokeCap.Round)
+                  drawLine(accent, rect.topRight, Offset(rect.right - handleLength, rect.top), handleStroke, cap = StrokeCap.Round)
+                  drawLine(accent, rect.topRight, Offset(rect.right, rect.top + handleLength), handleStroke, cap = StrokeCap.Round)
+                  drawLine(accent, rect.bottomLeft, Offset(rect.left + handleLength, rect.bottom), handleStroke, cap = StrokeCap.Round)
+                  drawLine(accent, rect.bottomLeft, Offset(rect.left, rect.bottom - handleLength), handleStroke, cap = StrokeCap.Round)
+                  drawLine(accent, rect.bottomRight, Offset(rect.right - handleLength, rect.bottom), handleStroke, cap = StrokeCap.Round)
+                  drawLine(accent, rect.bottomRight, Offset(rect.right, rect.bottom - handleLength), handleStroke, cap = StrokeCap.Round)
                 }
               }
               // Text overlays as Compose text (scaled roughly to display).
