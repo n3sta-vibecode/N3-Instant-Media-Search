@@ -84,15 +84,36 @@ object PhotoSearchBackend {
 
   /** Deep link that opens Instant Media Search with [query] already searched. */
   fun openSearchIntent(context: Context, query: String): Intent {
+    val flags =
+      Intent.FLAG_ACTIVITY_NEW_TASK or
+        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+        Intent.FLAG_ACTIVITY_SINGLE_TOP
+
+    // Match the dedicated Instant Media Search launcher for widget taps. This explicit alias
+    // guarantees that Android enters the search route instead of resolving the app's generic
+    // launcher activity first. MainActivity turns the alias launch into its supported deep link.
+    if (query.isBlank()) {
+      val searchUri =
+        Uri.Builder()
+          .scheme("com.google.ai.edge.gallery")
+          .authority("smart_album")
+          .appendQueryParameter("query", " ")
+          .build()
+      return Intent(Intent.ACTION_VIEW, searchUri)
+        .setClassName(context.packageName, "com.google.ai.edge.gallery.InstantMediaSearchLauncher")
+        .addFlags(flags)
+    }
+
     val uri =
       Uri.Builder()
         .scheme("com.google.ai.edge.gallery")
         .authority("smart_album")
-        .appendQueryParameter("query", query.ifBlank { " " })
+        .appendQueryParameter("query", query)
         .build()
-    return Intent(Intent.ACTION_VIEW, uri)
-      .setPackage(context.packageName)
-      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    return Intent(context, com.google.ai.edge.gallery.MainActivity::class.java)
+      .setAction(Intent.ACTION_VIEW)
+      .setData(uri)
+      .addFlags(flags)
   }
 
   private data class ModelCandidate(

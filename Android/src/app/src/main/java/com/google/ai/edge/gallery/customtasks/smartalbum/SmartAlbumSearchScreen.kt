@@ -221,6 +221,7 @@ fun SmartAlbumSearchScreen(
   searchViewModel: SmartAlbumSearchViewModel,
   onBack: () -> Unit,
   initialPhotoId: String? = null,
+  autoFocusSearch: Boolean = false,
   bottomPadding: Dp = 0.dp,
   setTopBarVisible: (Boolean) -> Unit = {},
   onRequestPermission: (() -> Unit)? = null,
@@ -341,6 +342,14 @@ fun SmartAlbumSearchScreen(
   val clearFocusAndHideKeyboard: () -> Unit = {
     focusManager.clearFocus()
     keyboardController?.hide()
+  }
+
+  LaunchedEffect(autoFocusSearch) {
+    if (autoFocusSearch) {
+      delay(250)
+      focusRequester.requestFocus()
+      keyboardController?.show()
+    }
   }
 
   val multiplePhotoPickerLauncher =

@@ -390,6 +390,7 @@ fun SmartAlbumScreen(
     SmartAlbumSearchScreen(
       searchViewModel = searchViewModel,
       initialPhotoId = initialPhotoId,
+      autoFocusSearch = initialQuery != null && initialQuery.isBlank(),
       onBack = { showSearch = false },
       bottomPadding = bottomPadding,
       setTopBarVisible = setTopBarVisible,
