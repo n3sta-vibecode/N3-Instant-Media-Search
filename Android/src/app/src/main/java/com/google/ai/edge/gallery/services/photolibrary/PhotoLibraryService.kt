@@ -23,6 +23,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.graphics.pdf.PdfRenderer
 import android.location.Geocoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -1020,6 +1021,7 @@ class DefaultPhotoLibraryService(
             MediaStore.Files.FileColumns._ID,
             MediaStore.Files.FileColumns.MEDIA_TYPE,
             MediaStore.Files.FileColumns.DATE_TAKEN,
+            MediaStore.Files.FileColumns.DATE_ADDED,
             MediaStore.Files.FileColumns.SIZE,
             MediaStore.Files.FileColumns.DISPLAY_NAME,
             MediaStore.Files.FileColumns.DURATION,
@@ -1047,6 +1049,7 @@ class DefaultPhotoLibraryService(
               val idCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
               val typeCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.MEDIA_TYPE)
               val dateCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATE_TAKEN)
+              val dateAddedCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATE_ADDED)
               val sizeCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.SIZE)
               val nameCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME)
               val durCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DURATION)
@@ -1074,6 +1077,7 @@ class DefaultPhotoLibraryService(
                     )
                   }
                 val dateTaken = if (dateCol >= 0) cursor.getLong(dateCol) else 0L
+                val dateAdded = if (dateAddedCol >= 0) cursor.getLong(dateAddedCol) * 1000L else 0L
                 val sizeBytes = if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L
                 val displayName =
                   if (nameCol >= 0) {
@@ -1086,7 +1090,7 @@ class DefaultPhotoLibraryService(
                   PhotoAsset(
                     id = id,
                     contentUri = contentUri,
-                    dateTaken = if (dateTaken > 0) dateTaken else System.currentTimeMillis(),
+                    dateTaken = dateTaken.takeIf { it > 0 } ?: dateAdded.takeIf { it > 0 } ?: 0L,
                     sizeBytes = sizeBytes,
                     displayName = displayName,
                     locationName = null,
@@ -1113,6 +1117,7 @@ class DefaultPhotoLibraryService(
                 arrayOf(
                   MediaStore.Images.Media._ID,
                   MediaStore.Images.Media.DATE_TAKEN,
+                  MediaStore.Images.Media.DATE_ADDED,
                   MediaStore.Images.Media.SIZE,
                   MediaStore.Images.Media.DISPLAY_NAME,
                 ),
@@ -1123,6 +1128,7 @@ class DefaultPhotoLibraryService(
               ?.use { cursor ->
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
                 val dateCol = cursor.getColumnIndex(MediaStore.Images.Media.DATE_TAKEN)
+                val dateAddedCol = cursor.getColumnIndex(MediaStore.Images.Media.DATE_ADDED)
                 val sizeCol = cursor.getColumnIndex(MediaStore.Images.Media.SIZE)
                 val nameCol = cursor.getColumnIndex(MediaStore.Images.Media.DISPLAY_NAME)
                 while (cursor.moveToNext()) {
@@ -1134,6 +1140,7 @@ class DefaultPhotoLibraryService(
                       numericId,
                     )
                   val dateTaken = if (dateCol >= 0) cursor.getLong(dateCol) else 0L
+                  val dateAdded = if (dateAddedCol >= 0) cursor.getLong(dateAddedCol) * 1000L else 0L
                   val sizeBytes = if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L
                   val displayName =
                     if (nameCol >= 0) cursor.getString(nameCol) ?: "Photo $id" else "Photo $id"
@@ -1141,7 +1148,7 @@ class DefaultPhotoLibraryService(
                     PhotoAsset(
                       id = id,
                       contentUri = contentUri,
-                      dateTaken = if (dateTaken > 0) dateTaken else System.currentTimeMillis(),
+                      dateTaken = dateTaken.takeIf { it > 0 } ?: dateAdded.takeIf { it > 0 } ?: 0L,
                       sizeBytes = sizeBytes,
                       displayName = displayName,
                       locationName = null,
@@ -1166,6 +1173,7 @@ class DefaultPhotoLibraryService(
                 arrayOf(
                   MediaStore.Video.Media._ID,
                   MediaStore.Video.Media.DATE_TAKEN,
+                  MediaStore.Video.Media.DATE_ADDED,
                   MediaStore.Video.Media.SIZE,
                   MediaStore.Video.Media.DISPLAY_NAME,
                   MediaStore.Video.Media.DURATION,
@@ -1177,6 +1185,7 @@ class DefaultPhotoLibraryService(
               ?.use { cursor ->
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
                 val dateCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_TAKEN)
+                val dateAddedCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_ADDED)
                 val sizeCol = cursor.getColumnIndex(MediaStore.Video.Media.SIZE)
                 val nameCol = cursor.getColumnIndex(MediaStore.Video.Media.DISPLAY_NAME)
                 val durCol = cursor.getColumnIndex(MediaStore.Video.Media.DURATION)
@@ -1189,6 +1198,7 @@ class DefaultPhotoLibraryService(
                       numericId,
                     )
                   val dateTaken = if (dateCol >= 0) cursor.getLong(dateCol) else 0L
+                  val dateAdded = if (dateAddedCol >= 0) cursor.getLong(dateAddedCol) * 1000L else 0L
                   val sizeBytes = if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L
                   val displayName =
                     if (nameCol >= 0) cursor.getString(nameCol) ?: "Video $id" else "Video $id"
@@ -1198,7 +1208,7 @@ class DefaultPhotoLibraryService(
                     PhotoAsset(
                       id = id,
                       contentUri = contentUri,
-                      dateTaken = if (dateTaken > 0) dateTaken else System.currentTimeMillis(),
+                      dateTaken = dateTaken.takeIf { it > 0 } ?: dateAdded.takeIf { it > 0 } ?: 0L,
                       sizeBytes = sizeBytes,
                       displayName = displayName,
                       locationName = null,
@@ -1233,11 +1243,18 @@ class DefaultPhotoLibraryService(
       val existingIds = assets.mapTo(HashSet()) { it.id }
       for (asset in customList) {
         if (shouldIncludeAsset(asset, existingIds, removedIds)) {
-          assets.add(0, asset)
+          assets.add(asset)
           existingIds.add(asset.id)
           extractMediaStoreId(asset.contentUri)?.let { existingIds.add(it) }
         }
       }
+      // Keep a single predictable newest-first order across photos, videos, documents, and
+      // user-picked files (inserting custom files at index zero used to scramble chronology).
+      assets.sortWith(
+        compareByDescending<PhotoAsset> { it.dateTaken }
+          .thenBy { it.displayName.lowercase(Locale.ROOT) }
+          .thenBy { it.id }
+      )
       assets
     }
 
@@ -1487,6 +1504,32 @@ class DefaultPhotoLibraryService(
             } catch (e: Exception) {
               // Ignored
             }
+          }
+        }
+
+        if (asset.isDocument && asset.mimeType == "application/pdf") {
+          return@withContext try {
+            context.contentResolver.openFileDescriptor(asset.contentUri, "r")?.use { descriptor ->
+              PdfRenderer(descriptor).use { renderer ->
+                if (renderer.pageCount == 0) return@use null
+                renderer.openPage(0).use { page ->
+                  val longestSide = maxOf(page.width, page.height).toFloat()
+                  val scale = if (targetDimension > 0) targetDimension / longestSide else 1f
+                  val preview =
+                    Bitmap.createBitmap(
+                      (page.width * scale).toInt().coerceAtLeast(1),
+                      (page.height * scale).toInt().coerceAtLeast(1),
+                      Bitmap.Config.ARGB_8888,
+                    )
+                  preview.eraseColor(android.graphics.Color.WHITE)
+                  page.render(preview, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                  preview
+                }
+              }
+            }
+          } catch (e: Exception) {
+            Log.w(TAG, "Could not render PDF preview ${asset.displayName}: ${e.message}")
+            null
           }
         }
 

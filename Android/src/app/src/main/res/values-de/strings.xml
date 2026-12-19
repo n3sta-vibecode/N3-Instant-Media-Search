@@ -97,7 +97,7 @@
   <string name="smartalbum_my_photos">Meine Fotos</string>
   <string name="smartalbum_sample_photos">Beispielfotos</string>
   <string name="smartalbum_sample_photos_title">Beispielfotos</string>
-  <string name="smartalbum_sample_photos_subtitle">Beispielfotos von AI Edge Gallery</string>
+  <string name="smartalbum_sample_photos_subtitle">Beispielfotos für N3 Instant Media Search</string>
   <string name="smartalbum_sample_photo_credit">Quelle: Getty Images</string>
   <string name="smartalbum_add_photos_title">Fotos hinzufügen</string>
   <string name="smartalbum_grant_photo_library_access_subtitle">Zugriff auf deine Fotobibliothek erlauben</string>
@@ -172,10 +172,10 @@
   <string name="phone_control_inactive">inaktiv</string>
   <string name="phone_control_desc">Das lokale Modell kann mit deiner Erlaubnis den Bildschirm lesen und tippen/wischen (Tools: get_screen_state, tap, swipe, type_text, press_key, open_app, wait). Vor sensiblen Aktionen (Senden, Kaufen, Löschen, Passwörter, Berechtigungen) muss es anhalten und dich fragen. Stopp jederzeit über den Stopp-Button bzw. die Benachrichtigung.</string>
   <string name="phone_control_open_settings">Bedienungshilfe öffnen</string>
-  <string name="phone_control_hint">Einmal aktivieren: „AI Edge Gallery N3 Handy-Steuerung“ einschalten.</string>
-  <string name="phone_control_service_label">AI Edge Gallery N3 Handy-Steuerung</string>
-  <string name="phone_control_service_desc">Erlaubt dem lokalen Agent-Modell in AI Edge Gallery N3, auf deine Anweisung den sichtbaren Bildschirm zu lesen und Aktionen auszuführen (Tippen, Wischen, Text eingeben, Tasten, Apps öffnen). Passwortfelder werden nicht ausgelesen. Nur aktiv, wenn du den Dienst hier einschaltest; jederzeit hier wieder abschaltbar.</string>
-  <string name="appfunctions_display_description">AI Edge Gallery N3: lokale Bildsuche (Instant Media Search) und lokaler Agent auf dem Gerät.</string>
+  <string name="phone_control_hint">Einmal aktivieren: „N3 Handy-Steuerung“ einschalten.</string>
+  <string name="phone_control_service_label">N3 Handy-Steuerung</string>
+  <string name="phone_control_service_desc">Erlaubt dem lokalen N3-Agent-Modell, auf deine Anweisung den sichtbaren Bildschirm zu lesen und Aktionen auszuführen (Tippen, Wischen, Text eingeben, Tasten, Apps öffnen). Passwortfelder werden nicht ausgelesen. Nur aktiv, wenn du den Dienst hier einschaltest; jederzeit hier wieder abschaltbar.</string>
+  <string name="appfunctions_display_description">N3 Instant Media Search: lokale Bildsuche und lokaler Agent auf dem Gerät.</string>
   <string name="smartalbum_delete_photo_title">Foto löschen?</string>
   <string name="smartalbum_delete_photo_message">Dieses Foto wird von deinem Gerät gelöscht.</string>
   <string name="photo_search_widget_label">Fotosuche</string>
@@ -184,5 +184,8 @@
   <string name="photo_search_widget_no_photos">Keine Fotos sichtbar. Tippen, um die Bildsuche zu öffnen und Fotozugriff zu erlauben.</string>
   <string name="photo_search_widget_photo_desc">Zufallsfoto öffnen</string>
   <string name="photo_search_widget_refresh_desc">Neue Zufallsfotos</string>
-  <string name="photo_search_widget_desc">Öffnet die lokale Bildsuche von AI Edge Gallery N3.</string>
+  <string name="photo_search_widget_desc">Öffnet N3 Instant Media Search.</string>
+  <string name="third_party_libraries">Open-Source-Lizenzen</string>
+  <string name="view_licenses">Alle Lizenzen ansehen</string>
+  <string name="tos_dialog_title_app">Willkommen bei N3 Instant Media Search</string>
 </resources>

@@ -112,14 +112,15 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.CropOriginal
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ImageSearch
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Place
@@ -527,7 +528,14 @@ fun SmartAlbumSearchScreen(
       // searching
       if (searchText.isBlank() && selectedImageAsset == null) {
         if (!isSearchFocused) {
-          val displayAssets = remember(allAssets) { allAssets.distinctBy { it.id } }
+          val displayAssets =
+            remember(allAssets) {
+              allAssets.distinctBy { it.id }.sortedWith(
+                compareByDescending<PhotoAsset> { it.dateTaken }
+                  .thenBy { it.displayName.lowercase(Locale.ROOT) }
+                  .thenBy { it.id }
+              )
+            }
           Column(modifier = Modifier.fillMaxSize()) {
             // Subheader row (count, + Add button, My photos dropdown)
             Row(
@@ -1313,7 +1321,7 @@ fun SmartAlbumSearchScreen(
                     }
                   ) {
                     Icon(
-                      imageVector = Icons.Default.Add,
+                      imageVector = Icons.Outlined.Add,
                       contentDescription = stringResource(R.string.add),
                       tint = MaterialTheme.colorScheme.onSurfaceVariant,
                       modifier = Modifier.size(24.dp),
@@ -1406,7 +1414,7 @@ fun SmartAlbumSearchScreen(
                   }
                 ) {
                   Icon(
-                    imageVector = Icons.Default.Search,
+                    imageVector = Icons.Outlined.Search,
                     contentDescription = "Search",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp),
@@ -1485,6 +1493,36 @@ private fun BackgroundAssetGridTile(
       }
     }
 
+    if (asset.isDocument && bitmap == null) {
+      Column(
+        modifier = Modifier.fillMaxSize().padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+      ) {
+        Icon(
+          imageVector = Icons.Outlined.Description,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.size(38.dp),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+          asset.displayName,
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurface,
+          maxLines = 3,
+          overflow = TextOverflow.Ellipsis,
+          textAlign = TextAlign.Center,
+        )
+        Text(
+          "${asset.displayName.substringAfterLast('.', "DATEI").uppercase()} · ${formatFileSize(asset.sizeBytes)}",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+        )
+      }
+    }
+
     if (isSelected) {
       Box(
         modifier =
@@ -1503,28 +1541,33 @@ private fun BackgroundAssetGridTile(
       }
     }
 
-    // Fade out to black the bottom of the photo
-    Box(
-      modifier =
-        Modifier.fillMaxSize()
-          .background(
-            Brush.verticalGradient(
-              0.45f to Color.Transparent,
-              1.0f to Color.Black.copy(alpha = 0.8f),
+    // Fade out the bottom of visual media; document cards keep their file information on a
+    // clean, high-contrast Material surface.
+    if (!asset.isDocument || bitmap != null) {
+      Box(
+        modifier =
+          Modifier.fillMaxSize()
+            .background(
+              Brush.verticalGradient(
+                0.45f to Color.Transparent,
+                1.0f to Color.Black.copy(alpha = 0.8f),
+              )
             )
-          )
-    )
+      )
+    }
 
-    Text(
-      text =
-        if (isAnalyzed) stringResource(R.string.smartalbum_analyzed)
-        else stringResource(R.string.smartalbum_analyzing),
-      style = MaterialTheme.typography.labelSmall,
-      color = Color.White,
-      fontWeight = FontWeight.Bold,
-      fontSize = 11.sp,
-      modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 6.dp),
-    )
+    if (!asset.isDocument) {
+      Text(
+        text =
+          if (isAnalyzed) stringResource(R.string.smartalbum_analyzed)
+          else stringResource(R.string.smartalbum_analyzing),
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.sp,
+        modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 6.dp),
+      )
+    }
 
     if (asset.isVideo) {
       Row(
@@ -1981,7 +2024,7 @@ private fun PhotoDetailDialog(
                   onDismiss()
                 }
               ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.Default.Clear, contentDescription = "Schließen")
               }
 
               Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -3417,26 +3460,59 @@ private fun PhotoGridTile(
       }
     }
 
-    // N3.10: document tile with file icon + name instead of a photo preview.
+    // Documents show a real first-page preview when available (PDF), otherwise a labelled
+    // document card; filenames and file size remain readable rather than reducing files to logos.
     if (match.asset.isDocument) {
-      Column(
-        modifier = Modifier.fillMaxSize().padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-      ) {
-        Icon(
-          imageVector = Icons.Outlined.Description,
-          contentDescription = "Datei",
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(36.dp),
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-          text = match.asset.displayName,
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurface,
-          maxLines = 3,
-        )
+      if (bitmap == null) {
+        Column(
+          modifier = Modifier.fillMaxSize().padding(10.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.Center,
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.Description,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(40.dp),
+          )
+          Spacer(modifier = Modifier.height(8.dp))
+          Text(
+            text = match.asset.displayName,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+          )
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = "${match.asset.displayName.substringAfterLast('.', "DATEI").uppercase()} · ${formatFileSize(match.asset.sizeBytes)}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+          )
+        }
+      } else {
+        Surface(
+          modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(),
+          color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.78f),
+        ) {
+          Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Text(
+              text = match.asset.displayName,
+              style = MaterialTheme.typography.labelSmall,
+              color = Color.White,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = "PDF · ${formatFileSize(match.asset.sizeBytes)}",
+              style = MaterialTheme.typography.labelSmall,
+              color = Color.White.copy(alpha = 0.8f),
+              maxLines = 1,
+            )
+          }
+        }
       }
     }
 
