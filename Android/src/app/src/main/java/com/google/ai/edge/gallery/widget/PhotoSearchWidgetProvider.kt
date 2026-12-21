@@ -259,7 +259,7 @@ class PhotoSearchWidgetProvider : AppWidgetProvider() {
   companion object {
     private const val TAG = "PhotoSearchWidget"
     private const val ACTION_REFRESH =
-      "com.google.aiedge.gallery.n3.action.WIDGET_REFRESH_PHOTOS"
+      "com.n3.instant.media.search.action.WIDGET_REFRESH_PHOTOS"
     private const val PHOTO_COUNT = 6
     private const val THUMB_PX = 320
     private const val CORNER_FRACTION = 0.08f

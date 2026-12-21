@@ -257,7 +257,8 @@ fun PhotoEditorDialog(
   val texts = remember { mutableStateListOf<EditorTextItem>() }
   val actionOrder = remember { mutableStateListOf<String>() } // "stroke" / "text"
   var currentStroke by remember { mutableStateOf<List<Offset>>(emptyList()) }
-  var cropRect by remember { mutableStateOf(Rect(0.1f, 0.1f, 0.9f, 0.9f)) }
+  // Start with the full frame; cropping should only cut pixels the user deliberately excludes.
+  var cropRect by remember { mutableStateOf(Rect(0f, 0f, 1f, 1f)) }
   var cropDragHandle by remember { mutableIntStateOf(-2) }
   var redrawTick by remember { mutableIntStateOf(0) }
 
@@ -317,7 +318,7 @@ fun PhotoEditorDialog(
     val w = cropRect.right - cropRect.left
     val h = cropRect.bottom - cropRect.top
     transformPoints { p -> Offset((p.x - l) / w, (p.y - t) / h) }
-    cropRect = Rect(0.1f, 0.1f, 0.9f, 0.9f)
+    cropRect = Rect(0f, 0f, 1f, 1f)
     tool = EditorTool.DRAW
   }
 
@@ -802,7 +803,7 @@ fun PhotoEditorDialog(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                   ) {
-                    TextButton(onClick = { cropRect = Rect(0.1f, 0.1f, 0.9f, 0.9f) }) {
+                    TextButton(onClick = { cropRect = Rect(0f, 0f, 1f, 1f) }) {
                       Icon(Icons.Default.Clear, contentDescription = null)
                       Spacer(Modifier.width(6.dp))
                       Text("Zurücksetzen")

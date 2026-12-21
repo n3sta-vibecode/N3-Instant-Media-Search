@@ -1,9 +1,9 @@
-AI Edge Gallery N3 - Lizenzhinweise (n3.6)
+AI Edge Gallery N3 - Lizenzhinweise (n3.12)
 
 Diese App basiert auf Google AI Edge Gallery (Open Source, Apache License 2.0).
-Der vollständige Apache-2.0-Lizenztext liegt im Quell-Repository (LICENSE);
-die App enthält ausserdem die OSS-Lizenzansicht (play-services-oss-licenses)
-für die gebündelten Open-Source-Dependencies.
+Der vollständige Apache-2.0-Lizenztext ist in LICENSE-N3.txt in der App enthalten.
+Die Ansicht «Alle Lizenzen ansehen» nutzt play-services-oss-licenses und listet
+die Lizenzen der gebündelten Open-Source-Abhängigkeiten dynamisch auf.
 
 Gebündelte native Bibliotheken in jniLibs/arm64-v8a:
 - libLiteRtDispatch_Qualcomm.so
@@ -20,7 +20,7 @@ Modelle werden nicht eingebettet; sie werden vom Nutzer selbst geladen
 (z. B. von Hugging Face) und unterliegen ihren jeweiligen Modell-Lizenzen.
 
 Änderungen gegenüber dem Original (N3): eigenes Paket
-com.google.aiedge.gallery.n3, MCP-Bearer-Token, Hintergrund-ForegroundService,
+com.n3.instant.media.search, MCP-Bearer-Token, Hintergrund-ForegroundService,
 deutsche Sofort-Mediensuche, NPU-Varianten-Anzeige, Handy-Steuerung
 (Bedienungshilfe, eigene Umsetzung), Bild-Editor mit Notizen und
 Karten-Koordinaten.

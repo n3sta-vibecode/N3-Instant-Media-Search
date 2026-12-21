@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +55,6 @@ import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.data.Task
 import com.google.ai.edge.gallery.data.markInitializationFailed
 import com.google.ai.edge.gallery.services.semanticretrieval.GemmaEmbeddingModelStore
-import com.google.ai.edge.gallery.ui.common.RotationalLoader
 import com.google.ai.edge.litertlm.Contents
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -218,6 +218,16 @@ class SmartAlbumTask @Inject constructor(@ApplicationContext private val context
         ?: task.models.firstOrNull()
         ?: modelManagerState.selectedModel
 
+    // Stop any sample-photo bundle download that was already queued by an older app build.
+    LaunchedEffect(selectedModel.name) {
+      if (selectedModel.downloadInfo.extraDataFiles.any {
+          it.name.equals("sample images", ignoreCase = true)
+        }
+      ) {
+        customData.modelManagerViewModel.cancelDownloadExtraDataFiles(selectedModel)
+      }
+    }
+
     val initStatus by selectedModel.initStatusFlow.collectAsStateWithLifecycle()
 
     LaunchedEffect(selectedModel) {
@@ -305,11 +315,13 @@ fun SmartAlbumLoadingScreen(
       verticalArrangement = Arrangement.Center,
     ) {
       if (showProgressIndicator) {
-        RotationalLoader(size = 64.dp)
-      } else {
-        Spacer(modifier = Modifier.size(64.dp))
+        CircularProgressIndicator(
+          modifier = Modifier.size(28.dp),
+          strokeWidth = 3.dp,
+          color = MaterialTheme.colorScheme.primary,
+        )
       }
-      Spacer(modifier = Modifier.height(24.dp))
+      Spacer(modifier = Modifier.height(20.dp))
       Text(
         text = stringResource(R.string.smartalbum_model_initializing),
         style = MaterialTheme.typography.titleLarge,

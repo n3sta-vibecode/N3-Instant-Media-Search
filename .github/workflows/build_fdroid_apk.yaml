@@ -1,0 +1,63 @@
+name: Build F-Droid APK
+
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - arena/af5e3c59-n3-instant-media-search-ai-ma
+    paths:
+      - "Android/**"
+      - ".github/workflows/build_fdroid_apk.yaml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "Android/**"
+      - ".github/workflows/build_fdroid_apk.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  build_fdroid_apk:
+    name: Build unsigned F-Droid variant
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./Android/src
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install Android SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
+
+      - name: Build unsigned F-Droid APK
+        shell: bash
+        run: |
+          set +e
+          ./gradlew --no-daemon :app:assembleFdroid --stacktrace > build-output.log 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            details=$(grep -B 2 -A 8 -E '^e: |^error:|^FAILURE:|Execution failed for task|OutOfMemoryError' build-output.log | head -n 70)
+            if [ -z "$details" ]; then details=$(tail -n 45 build-output.log); fi
+            printf '%s\n' "$details"
+            tail -n 10 build-output.log
+            exit "$status"
+          fi
+          cat build-output.log
+
+      - name: Upload unsigned APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: n3-instant-media-search-fdroid-unsigned
+          path: Android/src/app/build/outputs/apk/fdroid/*.apk
+          if-no-files-found: error
+          retention-days: 14

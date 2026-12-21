@@ -341,7 +341,11 @@ constructor(
           continue
         }
         // N3.10: documents get a text embedding (name + extracted text where readable).
-        if (asset.isDocument) {
+        val fileExtension = asset.displayName.substringAfterLast('.', "").lowercase()
+        val isPdfDocument = asset.mimeType == "application/pdf" || fileExtension == "pdf"
+        if (
+          asset.isDocument && (!asset.isAnimation || fileExtension == "tgs") && !isPdfDocument
+        ) {
           val text = extractDocumentText(asset)
           semanticRetrievalService.addMultimodalRecord(
             id = id,
@@ -352,6 +356,7 @@ constructor(
                 "locationName" to "",
                 "isVideo" to "false",
                 "isDocument" to "true",
+                "isAnimation" to asset.isAnimation.toString(),
                 "mimeType" to (asset.mimeType ?: ""),
                 "embeddingModel" to modelName,
                 "indexedAtMs" to System.currentTimeMillis().toString(),
@@ -380,6 +385,9 @@ constructor(
               "displayName" to asset.displayName,
               "locationName" to (asset.locationName ?: ""),
               "isVideo" to asset.isVideo.toString(),
+              "isDocument" to asset.isDocument.toString(),
+              "isAnimation" to asset.isAnimation.toString(),
+              "mimeType" to (asset.mimeType ?: ""),
               // N3.9: shown in the embedding info screen / data export.
               "embeddingModel" to modelName,
               "indexedAtMs" to System.currentTimeMillis().toString(),
@@ -404,26 +412,46 @@ constructor(
   }
 
   /**
-   * N3.10: text for a document embedding. Real extracted text for txt/md/csv/rtf and for
-   * docx/xlsx/pptx (XML inside the zip, tags stripped). PDF and legacy Office formats have no
-   * text extractor without a heavy library, so they honestly embed name + type + size only.
+   * Text for searchable files: bounded extraction for plain-text/source/config files, modern Office
+   * and OpenDocument packages, plus embedded audio tags. PDF pages are embedded as an image instead
+   * of being treated as an empty text file; encrypted/binary formats use name, MIME type and size.
    */
   private fun extractDocumentText(asset: PhotoAsset): String {
-    val header = "${asset.displayName} ${asset.mimeType ?: ""}".trim()
+    val header = "${asset.displayName} ${asset.mimeType ?: ""} (${asset.sizeBytes} bytes)".trim()
     val mime = asset.mimeType ?: ""
+    val extension = asset.displayName.substringAfterLast('.', "").lowercase()
+    val plainTextExtensions =
+      setOf(
+        "txt", "md", "markdown", "csv", "tsv", "json", "jsonl", "ndjson", "xml", "html",
+        "htm", "css", "js", "mjs", "cjs", "ts", "jsx", "tsx", "kt", "kts", "java", "py",
+        "sh", "bash", "bat", "cmd", "properties", "ini", "conf", "cfg", "yaml", "yml",
+        "toml", "gradle", "sql", "log", "rtf", "c", "h", "cc", "cpp", "hpp", "rs", "go",
+        "swift", "dart", "php", "rb", "pl", "lua", "makefile", "dockerfile",
+      )
     val body =
       try {
         when {
-          mime.startsWith("text/") || mime == "application/rtf" ->
+          mime.startsWith("text/") || mime == "application/rtf" || extension in plainTextExtensions ->
             applicationContext.contentResolver.openInputStream(asset.contentUri)?.use { input ->
-              val raw = input.readBytes().take(64 * 1024).toByteArray().toString(Charsets.UTF_8)
-              if (mime == "application/rtf") {
+              val buffer = ByteArray(8192)
+              val output = java.io.ByteArrayOutputStream()
+              var remaining = 64 * 1024
+              while (remaining > 0) {
+                val count = input.read(buffer, 0, minOf(buffer.size, remaining))
+                if (count <= 0) break
+                output.write(buffer, 0, count)
+                remaining -= count
+              }
+              val raw = output.toString(Charsets.UTF_8.name())
+              if (mime == "application/rtf" || extension == "rtf") {
                 raw.replace(Regex("""\\[a-zA-Z]+-?[0-9]* ?"""), " ").replace(Regex("[{}]"), " ")
               } else {
                 raw
               }
             } ?: ""
-          mime.contains("openxmlformats") ->
+          mime.contains("openxmlformats") ||
+            mime.contains("opendocument") ||
+            extension in setOf("docx", "xlsx", "pptx", "odt", "ods", "odp") ->
             applicationContext.contentResolver.openInputStream(asset.contentUri)?.use { input ->
               val zip = java.util.zip.ZipInputStream(input)
               val sb = StringBuilder()
@@ -432,15 +460,55 @@ constructor(
                 if (
                   entry.name.endsWith("document.xml") ||
                     entry.name.endsWith("sharedStrings.xml") ||
-                    entry.name.contains("slides/slide")
+                    entry.name.contains("slides/slide") ||
+                    entry.name == "content.xml"
                 ) {
-                  val xml = zip.readBytes().toString(Charsets.UTF_8)
-                  sb.append(xml.replace(Regex("<[^>]+>"), " ")).append(' ')
+                  val buffer = ByteArray(8192)
+                  val chunk = java.io.ByteArrayOutputStream()
+                  var remaining = (32 * 1024 - sb.length).coerceAtLeast(0)
+                  while (remaining > 0) {
+                    val count = zip.read(buffer, 0, minOf(buffer.size, remaining))
+                    if (count <= 0) break
+                    chunk.write(buffer, 0, count)
+                    remaining -= count
+                  }
+                  sb.append(chunk.toString(Charsets.UTF_8.name()).replace(Regex("<[^>]+>"), " ")).append(' ')
                 }
                 entry = zip.nextEntry
               }
               sb.toString()
             } ?: ""
+          extension == "tgs" ->
+            applicationContext.contentResolver.openInputStream(asset.contentUri)?.use { input ->
+              java.util.zip.GZIPInputStream(input).use { gzip ->
+                val buffer = ByteArray(8192)
+                val output = java.io.ByteArrayOutputStream()
+                var remaining = 64 * 1024
+                while (remaining > 0) {
+                  val count = gzip.read(buffer, 0, minOf(buffer.size, remaining))
+                  if (count <= 0) break
+                  output.write(buffer, 0, count)
+                  remaining -= count
+                }
+                output.toString(Charsets.UTF_8.name())
+              }
+            } ?: ""
+          mime.startsWith("audio/") || extension in setOf("m4a", "mp3", "ogg", "opus", "flac", "wav", "aac") ->
+            android.media.MediaMetadataRetriever().run {
+              try {
+                setDataSource(applicationContext, asset.contentUri)
+                listOf(
+                    extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE),
+                    extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST),
+                    extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM),
+                    extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_GENRE),
+                  )
+                  .filterNotNull()
+                  .joinToString(" ")
+              } finally {
+                release()
+              }
+            }
           else -> ""
         }
       } catch (e: Exception) {

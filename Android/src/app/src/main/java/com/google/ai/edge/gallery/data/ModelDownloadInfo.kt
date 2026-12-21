@@ -157,24 +157,24 @@ data class ModelDownloadInfo(
    * It is calculated as `effectiveSizeInBytes + sumOf(extraDataFiles.sizeInBytes)`.
    */
   val totalBytes: Long
-    get() = effectiveSizeInBytes + extraDataFiles.sumOf { it.sizeInBytes }
+    get() = effectiveSizeInBytes + extraDataFiles().sumOf { it.sizeInBytes }
 
   fun getExtraDataFile(name: String): ModelDataFile? {
-    return extraDataFiles.find { it.name == name }
+    return extraDataFiles().find { it.name == name }
   }
 
+  /**
+   * Optional demo-photo bundles are intentionally excluded: they were repeatedly downloaded by
+   * model setup and are not part of the user's media library.
+   */
   fun extraDataFiles(taskId: String? = null): List<ModelDataFile> {
-    if (taskId != null) {
-      return extraDataFiles.filter { it.isTargeted(taskId) }
-    }
-    return extraDataFiles
+    val eligibleFiles =
+      extraDataFiles.filterNot { it.name.equals("sample images", ignoreCase = true) }
+    return if (taskId == null) eligibleFiles else eligibleFiles.filter { it.isTargeted(taskId) }
   }
 
   fun hasOptionalComponents(taskId: String? = null): Boolean {
-    if (taskId != null) {
-      return extraDataFiles.any { it.isTargeted(taskId) }
-    }
-    return extraDataFiles.isNotEmpty()
+    return extraDataFiles(taskId).isNotEmpty()
   }
 
   fun optionalComponentsDownloadLabel(context: Context, taskId: String? = null): String {

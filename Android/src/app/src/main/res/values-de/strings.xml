@@ -185,7 +185,18 @@
   <string name="photo_search_widget_photo_desc">Zufallsfoto öffnen</string>
   <string name="photo_search_widget_refresh_desc">Neue Zufallsfotos</string>
   <string name="photo_search_widget_desc">Öffnet N3 Instant Media Search.</string>
+  <string name="smartalbum_include_all_files">Dateien in die Suche einbeziehen</string>
+  <string name="smartalbum_full_file_access_enabled">Zugriff auf alle Dateien ist aktiv</string>
+  <string name="smartalbum_full_file_access_enable">Zugriff auf alle Dateien aktivieren…</string>
+  <string name="smartalbum_files_enabled_toast">Dateien werden in die Suche aufgenommen. Für Dateien ausserhalb von MediaStore den Zugriff auf alle Dateien in den Systemeinstellungen erlauben.</string>
+  <string name="smartalbum_files_disabled_toast">Dateien werden nicht mehr in die Suche aufgenommen.</string>
   <string name="third_party_libraries">Open-Source-Lizenzen</string>
   <string name="view_licenses">Alle Lizenzen ansehen</string>
+  <string name="view_app_license">App-Lizenz und Hinweise</string>
+  <string name="app_license_dialog_title">N3-Lizenz und Hinweise</string>
+  <string name="app_license_dialog_body">Die App steht unter der Apache-Lizenz 2.0. Die Lizenzen der enthaltenen Abhängigkeiten findest du unter «Alle Lizenzen ansehen».</string>
+  <string name="close_license_dialog">Schliessen</string>
+  <string name="oss_license_app_section">App und gebündelte Hinweise</string>
+  <string name="oss_license_text_section">Apache-Lizenz 2.0</string>
   <string name="tos_dialog_title_app">Willkommen bei N3 Instant Media Search</string>
 </resources>
