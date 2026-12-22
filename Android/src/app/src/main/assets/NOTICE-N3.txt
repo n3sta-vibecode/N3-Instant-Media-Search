@@ -11,10 +11,12 @@ Gebündelte native Bibliotheken in jniLibs/arm64-v8a:
   Herkunft: Google Maven, com.google.ai.edge.litert:litert-npu-runtime-qualcomm
   (LiteRT, Apache License 2.0; THIRD_PARTY_NOTICE der LiteRT-AARs beachten).
 
-Auf ausdrücklichen Wunsch des Nutzers wieder enthalten (ab n3.6):
-- Qualcomm QAIRT/QNN-Bibliotheken (libQnnHtp/System/Ir, HtpV73/V75/V79/
-  V81Stub, HtpV79Skel, QAIRT 2.52). Diese sind proprietäre Qualcomm-
-  Software; ihre Weitergabe unterliegt den Qualcomm-Lizenzbedingungen.
+Die proprietären Qualcomm QAIRT/QNN-Laufzeitbibliotheken (libQnn*.so) sind
+nicht Bestandteil des Quellpakets oder der APK. Die App versucht, passende
+Bibliotheken aus der Vendor-Partition des Geräts zur Laufzeit zu verwenden.
+Diese Gerätebibliotheken unterliegen den jeweiligen Qualcomm-/Gerätehersteller-
+Lizenzbedingungen. Die QAIRT-SDK-EULA ist nicht Bestandteil dieses Projekts;
+für QAIRT-Binärdateien ist die mit dem SDK ausgelieferte EULA maßgeblich.
 
 Modelle werden nicht eingebettet; sie werden vom Nutzer selbst geladen
 (z. B. von Hugging Face) und unterliegen ihren jeweiligen Modell-Lizenzen.

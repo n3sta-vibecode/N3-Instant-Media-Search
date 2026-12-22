@@ -8,7 +8,7 @@ The current Android source is **not ready for submission to the official F-Droid
 
 - The app directly depends on Firebase Analytics and Firebase Messaging, and the manifest contains Firebase/Google-services components. The app needs an F-Droid-specific build variant that removes or replaces these services and their SDKs, not just a different APK signing key.
 - The app includes Google Play Services' OSS Licenses UI/plugin and ML Kit GenAI APIs, plus AICore integrations. These need to be assessed for source availability, licensing, runtime requirements, and whether they can be excluded from an F-Droid build without breaking app initialization or core flows.
-- The source tree bundles Qualcomm/QNN native `.so` files. Their exact redistribution terms and corresponding buildable source/reproducibility need to be established; otherwise these cannot safely be shipped in a F-Droid build.
+- Proprietary Qualcomm/QNN `libQnn*.so` runtime files have been removed from the tracked source tree, and Gradle now explicitly excludes them from APK packaging. The app can only try to use compatible runtime libraries already present on the device; NPU support may therefore be unavailable on some devices. Re-check generated APKs and source archives before distribution.
 - Gradle uses Google's Maven repository as well as Maven Central, so all release dependencies and plugins need a license/source audit and a build test in the intended F-Droid build environment.
 - The configured Android ABI is `arm64-v8a` only. That may exclude many devices; decide whether this is intentional for the store build.
 - The Hugging Face OAuth redirect scheme is still a placeholder and needs a real registered value or a documented disabled/no-OAuth behavior in the store build.
@@ -38,10 +38,10 @@ A dedicated unsigned Gradle build type named `fdroid` has been added. From `Andr
 
 The output is intentionally unsigned so the distribution pipeline can apply its own signing key. A GitHub Actions workflow, `.github/workflows/build_fdroid_apk.yaml`, now builds `:app:assembleFdroid` and uploads the APK as a 14-day artifact when manually dispatched or when the Android sources change on the configured branch/PR.
 
-**This build type does not yet remove Google/Firebase/ML Kit dependencies or bundled QNN binaries, so it is a preparation scaffold and must not be treated as F-Droid-compliant or submitted yet.** Java is not installed in the current workspace, so the Gradle task has not been run here; the GitHub Actions workflow has also not yet run.
+**This build type still does not remove Google/Firebase/ML Kit dependencies, so it is a preparation scaffold and must not be treated as F-Droid-compliant or submitted yet.** Proprietary Qualcomm QNN runtime binaries were removed from tracked source and excluded from APK packaging, but verify every generated artifact. Java is not installed in the current workspace, so the Gradle task has not been run here; the GitHub Actions workflow has also not yet run.
 
 ## Next steps
 
-- Make a dedicated store build variant with ID/passport scanning omitted, telemetry/push and Play-services-only integrations removed or replaced, and any non-redistributable native binaries excluded.
+- Make a dedicated store build variant with ID/passport scanning omitted, telemetry/push and Play-services-only integrations removed or replaced, and verify that no non-redistributable native binaries enter the artifact.
 - Audit the complete resolved dependency and asset licenses; verify the resulting variant builds from a clean checkout without private credentials or prebuilt release APKs.
 - If that variant passes, prepare the F-Droid metadata/recipe and submit it for review. Otherwise publish a clearly labeled, source-linked release through GitHub and provide Obtainium instructions; consider IzzyOnDroid only after its requirements are met.

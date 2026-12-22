@@ -55,13 +55,17 @@ android {
   }
 
   signingConfigs {
-    // Local debug builds use the workspace debug key to preserve app data across
-    // reinstallations. Store builds must never reuse this key.
+    // Keep using the repository-local key when it is present, but do not require it in source
+    // archives. Android Gradle Plugin's standard per-user debug key is used otherwise.
+    // Store builds must never reuse this key.
     getByName("debug") {
-      storeFile = file("../../../debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+      val workspaceDebugKeystore = file("../../../debug.keystore")
+      if (workspaceDebugKeystore.isFile) {
+        storeFile = workspaceDebugKeystore
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+      }
     }
   }
 
@@ -96,7 +100,9 @@ android {
   packaging {
     jniLibs {
       pickFirsts.add("**/liblitertlm_jni.so")
-      // NPU dispatch libs (Apache-2.0) must be extracted; QNN libs are NOT bundled (n3.5 license cleanup) to nativeLibraryDir for LiteRT to scan/dlopen.
+      // Never package proprietary Qualcomm QNN runtime binaries from the source tree.
+      excludes.add("**/libQnn*.so")
+      // NPU dispatch libs (Apache-2.0) must be extracted to nativeLibraryDir for LiteRT.
       useLegacyPackaging = true
     }
   }
