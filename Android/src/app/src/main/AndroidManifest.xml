@@ -121,19 +121,6 @@
             </intent-filter>
         </activity>
 
-        <!-- N3.11: second launcher icon that opens Instant Media Search directly. -->
-        <activity-alias
-            android:name="com.google.ai.edge.gallery.InstantMediaSearchLauncher"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_search"
-            android:label="@string/instant_media_search_alias_label"
-            android:targetActivity="com.google.ai.edge.gallery.MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
         <!-- Set themes for activities that are used for viewing open source licenses -->
         <activity
             android:name="com.google.android.gms.oss.licenses.OssLicensesMenuActivity"

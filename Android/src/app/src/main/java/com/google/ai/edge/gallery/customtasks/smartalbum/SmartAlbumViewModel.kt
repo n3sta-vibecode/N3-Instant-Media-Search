@@ -185,6 +185,8 @@ open class SmartAlbumViewModel(
     }
 
   init {
+    // Stop any legacy demo-album worker that may have been scheduled by an older app version.
+    application?.let { SmartAlbumIndexingWorker.cancel(it, SmartAlbumSource.SAMPLE_ALBUM) }
     loadInitialCounts()
     loadUserAssets()
     loadSampleAssets()
@@ -388,19 +390,11 @@ open class SmartAlbumViewModel(
     }
   }
 
-  private fun loadInitialSource(): SmartAlbumSource {
-    val app = application ?: return SmartAlbumSource.USER_PHOTOS
-    val prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    val rawValue =
-      prefs.getString(KEY_LAST_OPENED_SOURCE, null) ?: return SmartAlbumSource.USER_PHOTOS
-    return if (rawValue == SmartAlbumSource.SAMPLE_ALBUM.rawValue) {
-      SmartAlbumSource.SAMPLE_ALBUM
-    } else {
-      SmartAlbumSource.USER_PHOTOS
-    }
-  }
+  private fun loadInitialSource(): SmartAlbumSource = SmartAlbumSource.USER_PHOTOS
 
   fun selectSource(source: SmartAlbumSource) {
+    // N3 is a personal media search: never switch the user's results to bundled demo content.
+    if (source == SmartAlbumSource.SAMPLE_ALBUM) return
     if (source == SmartAlbumSource.USER_PHOTOS) {
       refreshUserPhotos()
     }
@@ -1092,12 +1086,11 @@ open class SmartAlbumViewModel(
           visionAccelerator = model.backendSpec.visionAccelerator,
           audioAccelerator = model.backendSpec.audioAccelerator,
         )
-      val modelPath = model.getPath(context)
-      val sampleManager = SampleAlbumStorageManager(context, model, modelPath = modelPath)
+      // N3 search only indexes the user's own library; don't load or expose demo photos.
       return SmartAlbumViewModel(
         photoLibraryService = photoService,
         semanticRetrievalService = provider.userSemanticRetrievalService,
-        sampleAlbumStorageManager = sampleManager,
+        sampleAlbumStorageManager = null,
         semanticRetrievalServiceProvider = provider,
         application = context.applicationContext as? Application,
         model = model,

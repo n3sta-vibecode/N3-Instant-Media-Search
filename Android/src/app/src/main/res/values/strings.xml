@@ -1195,6 +1195,12 @@
   <string name="third_party_libraries" translatable="true" description="Settings section for open-source third-party licenses. [CHAR_LIMIT=35]">Open-source licenses</string>
   <!-- Button label to view licenses of third-party libraries. -->
   <string name="view_licenses" translatable="true" description="Opens the full list of included third-party open-source licenses. [CHAR_LIMIT=49]">View all licenses</string>
+  <string name="view_app_license">App license and bundled notices</string>
+  <string name="app_license_dialog_title">N3 license and notices</string>
+  <string name="app_license_dialog_body">The app is licensed under Apache License 2.0. Bundled dependency licenses are available in “View all licenses” above.</string>
+  <string name="close_license_dialog">Close</string>
+  <string name="oss_license_app_section">App and bundled notices</string>
+  <string name="oss_license_text_section">Apache License 2.0</string>
   <!-- Label for 'Auto' theme option. -->
   <string name="theme_auto" translatable="true" description="Label for the system-default or automatic theme option, which follows the system settings. [CHAR_LIMIT=7]">Auto</string>
   <!-- Label for 'Light' theme option. -->
@@ -1520,6 +1526,11 @@
   <string name="smartalbum_search_with_camera" translatable="true" description="Option in add menu to search using camera. [CHAR_LIMIT=30]">Search with camera</string>
   <!-- Option in add menu to search using an image. [CHAR_LIMIT=30] -->
   <string name="smartalbum_search_with_image" translatable="true" description="Option in add menu to search using an image. [CHAR_LIMIT=30]">Search with image</string>
+  <string name="smartalbum_include_all_files">Include files in search</string>
+  <string name="smartalbum_full_file_access_enabled">All-files access is enabled</string>
+  <string name="smartalbum_full_file_access_enable">Enable all-files access…</string>
+  <string name="smartalbum_files_enabled_toast">Files are being included in search. Grant all-files access in system settings to find files outside MediaStore.</string>
+  <string name="smartalbum_files_disabled_toast">Files are no longer included in search.</string>
   <!-- Title prompt asking user to grant camera access for camera search. [CHAR_LIMIT=60] -->
   <string name="smartalbum_grant_camera_access_title" translatable="true" description="Title prompt asking user to grant camera access for camera search. [CHAR_LIMIT=60]">Grant access to your camera to get started</string>
   <!-- Button label to request camera permission. [CHAR_LIMIT=20] -->
@@ -2079,88 +2090,11 @@
     <item quantity="other">+%1$d more options in JSON</item>
   </plurals>
 
-  <!-- Photo Requirement Check -->
-  <string name="photocheck_photo_preview_cd" translatable="true" description="Accessibility content description for the active photo preview image in Photo Requirement Check. [CHAR_LIMIT=85]">Selected photo for requirement compliance check</string>
-  <string name="photocheck_sample_thumb_cd" translatable="true" description="Accessibility content description for a bundled sample photo thumbnail card, where %1$s is the sample title (for example, 'Compliant portrait'). [CHAR_LIMIT=70]">Sample test photo: %1$s</string>
-  <plurals name="photocheck_readiness_summary_format" translatable="true" description="Headline summary inside the Overall Readiness banner showing how many active rules passed and the normalized readiness score, where %1$d is passed rule count, %2$d is active rule count, and %3$d is integer readiness percentage from 0 to 100. [CHAR_LIMIT=55] applies across all plural variants.">
-    <item quantity="one">%1$d / %2$d met · %3$d%% ready</item>
-    <item quantity="other">%1$d / %2$d met · %3$d%% ready</item>
-  </plurals>
-  <string name="photocheck_readiness_evaluating" translatable="true" description="Headline text shown in the Overall Readiness banner while multimodal evaluation is running on-device. [CHAR_LIMIT=55]">Evaluating photo requirements\u2026</string>
-  <string name="photocheck_readiness_idle" translatable="true" description="Headline text shown in the Overall Readiness banner when no evaluation has run yet. [CHAR_LIMIT=65]">Select a sample or photo to evaluate</string>
-  <string name="photocheck_status_skipped" translatable="true" description="Status badge text on a requirement row when the user toggles the requirement switch off. [CHAR_LIMIT=20]">Skipped</string>
-  <string name="photocheck_status_pending" translatable="true" description="Status badge text on a requirement row before evaluation has completed. [CHAR_LIMIT=20]">Pending</string>
-  <string name="photocheck_add_sheet_title" translatable="true" description="Title of the modal bottom sheet for adding a custom plain-English photo requirement. [CHAR_LIMIT=45]">Add custom requirement</string>
-  <string name="photocheck_edit_sheet_title" translatable="true" description="Title of the modal bottom sheet for editing an existing photo requirement. [CHAR_LIMIT=35]">Edit requirement</string>
-  <string name="photocheck_rule_label_field" translatable="true" description="Label of the short title text field in the add/edit requirement bottom sheet. [CHAR_LIMIT=28]">Short label</string>
-  <string name="photocheck_rule_statement_field" translatable="true" description="Label of the plain-English requirement text field in the add/edit requirement bottom sheet. [CHAR_LIMIT=45]">Plain-English requirement</string>
-  <string name="photocheck_rule_statement_placeholder" translatable="true" description="Placeholder example inside the plain-English requirement text field. [CHAR_LIMIT=70]">e.g. Wearing eyeglasses clearly visible</string>
-  <string name="photocheck_quick_suggestions_label" translatable="true" description="Overline label above 1-tap custom requirement suggestion chips in the add requirement bottom sheet. [CHAR_LIMIT=28]">Quick ideas</string>
-  <string name="photocheck_save_rule_button" translatable="true" description="Primary button label in the add/edit requirement bottom sheet that saves the rule and re-evaluates the active photo. [CHAR_LIMIT=32]">Save &amp; evaluate</string>
-  <string name="photocheck_cancel_button" translatable="true" description="Secondary button label in the add/edit requirement bottom sheet that dismisses changes. [CHAR_LIMIT=18]">Cancel</string>
-  <string name="photocheck_json_sheet_title" translatable="true" description="Title of the modal bottom sheet inspecting the multimodal DecisionMaker JSON request schema and calibrated response. [CHAR_LIMIT=48]">Photo Check JSON inspector</string>
-  <string name="photocheck_json_request_label" translatable="true" description="Section header above the multimodal JSON request schema code block in the JSON inspector sheet. [CHAR_LIMIT=42]">Multimodal schema JSON</string>
-  <string name="photocheck_json_response_label" translatable="true" description="Section header above the calibrated compliance JSON response code block in the JSON inspector sheet. [CHAR_LIMIT=48]">Calibrated compliance JSON</string>
-  <string name="photocheck_json_no_response" translatable="true" description="Placeholder message in the JSON inspector response pane before an image has been evaluated. [CHAR_LIMIT=85]">Select or evaluate a photo to inspect output JSON.</string>
-  <string name="photocheck_copy_json" translatable="true" description="Button label in the Photo Check JSON inspector sheet to copy request and response JSON to the clipboard. [CHAR_LIMIT=24]">Copy JSON</string>
-  <string name="photocheck_copied_toast" translatable="true" description="Confirmation text shown after copying Photo Check JSON to the clipboard. [CHAR_LIMIT=42]">Copied JSON to clipboard</string>
-  <string name="photocheck_camera_denied_hint" translatable="true" description="Informational message shown when camera permission is denied so the user knows they can still pick a photo or use bundled samples. Camera is a generic term (not a product name). [CHAR_LIMIT=165]">Camera permission is needed to capture a live photo. You can still pick a photo or test bundled samples.</string>
-  <string name="photocheck_photo_input_error" translatable="true" description="Fallback error banner message shown in Photo Requirement Check when a captured camera photo or picked library image could not be read or processed. [CHAR_LIMIT=65]">Unable to process selected photo.</string>
-  <string name="photocheck_captured_photo_badge" translatable="true" description="Small badge label shown on the hero photo preview when the user captures a new photo with the camera. Camera is a generic term (not a product name). [CHAR_LIMIT=26]">Camera photo</string>
-  <string name="photocheck_uploaded_photo_badge" translatable="true" description="Small badge label shown on the hero photo preview when the user uploads an image from their photo library. [CHAR_LIMIT=28]">Uploaded photo</string>
-  <string name="photocheck_rule_enabled_label" translatable="true" description="Label next to the toggle switch inside the Edit requirement bottom sheet allowing the user to include or skip this photo requirement. [CHAR_LIMIT=42]">Include this requirement</string>
-  <string name="photocheck_remove_rule_button" translatable="true" description="Destructive text button label inside the Edit requirement bottom sheet that deletes the requirement from the checklist; Remove is a verb. [CHAR_LIMIT=20]">Remove</string>
   <!-- Decision API design layer: plain-language certainty, speed and guidance. -->
   <plurals name="decision_lab_speed_plain" translatable="true" description="Speed badge next to the Decisions header, where %1$d is the number of answers and %2$d is the evaluation time in milliseconds. [CHAR_LIMIT=35] applies across all plural variants.">
     <item quantity="one">%1$d answer · %2$d ms</item>
     <item quantity="other">%1$d answers · %2$d ms</item>
   </plurals>
-  <plurals name="photocheck_fix_note" translatable="true" description="Guidance note under the photo checklist when some requirements are not met, where %1$d is the number of requirements needing attention. [CHAR_LIMIT=155] applies across all plural variants.">
-    <item quantity="one">%1$d requirement needs attention. Retake the photo and every rule is checked again in one pass.</item>
-    <item quantity="other">%1$d requirements need attention. Retake the photo and every rule is checked again in one pass.</item>
-  </plurals>
-  <plurals name="photocheck_speed_plain" translatable="true" description="Speed pill next to the photo readiness summary, where %1$d is the number of rules checked and %2$d is the evaluation time in milliseconds. [CHAR_LIMIT=32] applies across all plural variants.">
-    <item quantity="one">%1$d check · %2$d ms</item>
-    <item quantity="other">%1$d checks · %2$d ms</item>
-  </plurals>
-  <string name="photocheck_sample_sheet_title" translatable="true" description="Title at the top of the modal bottom sheet where the user chooses one of the bundled sample test photos in Photo Requirement Check. [CHAR_LIMIT=36]">Choose a sample photo</string>
-  <string name="photocheck_sample_badge_format" translatable="true" description="Small pill badge overlaid on the top-end corner of the hero photo preview when viewing a bundled sample photo, where %1$s is the short sample photo name (for example, 'Studio' or 'Sunglasses'). Sample is a noun. [CHAR_LIMIT=38]">Sample \u00b7 %1$s</string>
-  <string name="photocheck_saved_rules_label" translatable="true" description="Overline label above user-saved reusable custom requirement chips inside the Add custom requirement bottom sheet. [CHAR_LIMIT=32]">Saved requirements</string>
-  <string name="photocheck_delete_saved_rule_cd" translatable="true" description="Accessibility content description for the close icon inside a user-saved requirement chip that deletes the saved requirement, where %1$s is the short requirement label (for example, 'No eyeglasses'). [CHAR_LIMIT=60]">Delete saved requirement %1$s</string>
-  <string name="photocheck_save_rule_to_library_label" translatable="true" description="Label next to the toggle switch inside the Add or Edit requirement bottom sheet allowing the user to save this custom requirement locally for future reuse; Save is a verb. [CHAR_LIMIT=42]">Save to my requirements</string>
-  <string name="photocheck_sample_compliant_1_label" translatable="true" tools:ignore="HardCodedNumber" description="Title of the first compliant passport portrait sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=28]">Compliant #1</string>
-  <string name="photocheck_sample_compliant_1_subtitle" translatable="true" tools:ignore="HardCodedNumber" description="Subtitle of the first compliant passport portrait sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=105]">Front-facing studio portrait on plain white background (passes 6/6)</string>
-  <string name="photocheck_sample_compliant_2_label" translatable="true" tools:ignore="HardCodedNumber" description="Title of the second compliant passport portrait sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=28]">Compliant #2</string>
-  <string name="photocheck_sample_compliant_2_subtitle" translatable="true" tools:ignore="HardCodedNumber" description="Subtitle of the second compliant passport portrait sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=105]">Front-facing studio portrait on plain light background (passes 6/6)</string>
-  <string name="photocheck_sample_sunglasses_label" translatable="true" description="Title of the sunglasses sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=26]">Sunglasses</string>
-  <string name="photocheck_sample_sunglasses_subtitle" translatable="true" description="Subtitle of the sunglasses sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=75]">Dark tinted sunglasses and open-mouth smile</string>
-  <string name="photocheck_sample_eyes_closed_label" translatable="true" description="Title of the closed-eyes sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=26]">Eyes Closed</string>
-  <string name="photocheck_sample_eyes_closed_subtitle" translatable="true" description="Subtitle of the closed-eyes sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=85]">Eyes closed mid-blink with hair bangs across eyes</string>
-  <string name="photocheck_sample_too_close_label" translatable="true" description="Title of the cropped close-up sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=24]">Too Close</string>
-  <string name="photocheck_sample_too_close_subtitle" translatable="true" description="Subtitle of the cropped close-up sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=95]">Extreme macro close-up cropping the top of the head and chin</string>
-  <string name="photocheck_sample_too_far_label" translatable="true" description="Title of the distant subject sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=24]">Too Far</string>
-  <string name="photocheck_sample_too_far_subtitle" translatable="true" description="Subtitle of the distant subject sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=95]">Distant waist-up outdoor street shot where subject is too far</string>
-  <string name="photocheck_sample_tilted_selfie_label" translatable="true" description="Title of the tilted selfie sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=28]">Tilted Selfie</string>
-  <string name="photocheck_sample_tilted_selfie_subtitle" translatable="true" description="Subtitle of the tilted selfie sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=85]">Tilted eyeglasses selfie with indoor room background</string>
-  <string name="photocheck_sample_mask_cap_label" translatable="true" description="Title of the mask and cap sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=26]">Mask &amp; Cap</string>
-  <string name="photocheck_sample_mask_cap_subtitle" translatable="true" description="Subtitle of the mask and cap sample photo in the Photo Requirement Check sample picker. [CHAR_LIMIT=75]">Outdoor portrait wearing a cap and face mask</string>
-  <string name="photocheck_idea_no_eyeglasses_label" translatable="true" description="Suggestion chip label for adding a custom photo requirement checking for no eyeglasses. [CHAR_LIMIT=32]">No Eyeglasses</string>
-  <string name="photocheck_idea_neutral_bg_label" translatable="true" description="Suggestion chip label for adding a custom photo requirement checking for a plain neutral background. [CHAR_LIMIT=42]">Plain Neutral Background</string>
-  <string name="photocheck_idea_neutral_expression_label" translatable="true" description="Suggestion chip label for adding a custom photo requirement checking for a neutral facial expression. [CHAR_LIMIT=36]">Neutral Expression</string>
-  <string name="photocheck_idea_uncovered_face_label" translatable="true" description="Suggestion chip label for adding a custom photo requirement checking for an uncovered face and head. [CHAR_LIMIT=40]">Uncovered Face &amp; Head</string>
-  <string name="photocheck_rule_full_face_label" translatable="true" description="Checklist card title for the photo requirement checking that the full head and chin are inside the frame. [CHAR_LIMIT=36]">Head Inside Frame</string>
-  <string name="photocheck_rule_eyes_open_label" translatable="true" description="Checklist card title for the photo requirement checking that the person's eyes are open and looking at the camera. [CHAR_LIMIT=36]">Eyes Open &amp; Direct</string>
-  <string name="photocheck_rule_neutral_bg_label" translatable="true" description="Checklist card title for the photo requirement checking for a plain neutral background. [CHAR_LIMIT=42]">Plain Neutral Background</string>
-  <string name="photocheck_rule_shoulders_visible_label" translatable="true" description="Checklist card title for the photo requirement checking for a straight frontal head pose with visible shoulders. [CHAR_LIMIT=40]">Straight Frontal Pose</string>
-  <string name="photocheck_rule_no_glasses_label" translatable="true" description="Checklist card title for the photo requirement checking that no eyeglasses or sunglasses are worn. [CHAR_LIMIT=45]">No Eyeglasses or Sunglasses</string>
-  <string name="photocheck_rule_uncovered_face_label" translatable="true" description="Checklist card title for the photo requirement checking that the face and head are uncovered (no mask or cap). [CHAR_LIMIT=40]">Uncovered Face &amp; Head</string>
-  <string name="photocheck_rule_portrait_distance_label" translatable="true" description="Checklist card title for the photo requirement checking that the subject is at a proper close-up portrait distance. [CHAR_LIMIT=42]">Proper Portrait Distance</string>
-  <string name="photocheck_pack_passport_label" translatable="true" description="Preset chip title for the Passport / ID photo requirement pack. [CHAR_LIMIT=28]">Passport / ID</string>
-  <string name="photocheck_pack_passport_desc" translatable="true" description="Summary description of the Passport / ID photo requirement pack. [CHAR_LIMIT=165]">Is the full head in frame, eyes open and looking at the camera, pose straight, with no glasses, cap, or mask?</string>
-  <string name="photocheck_pack_badge_label" translatable="true" description="Preset chip title for the Badge / Profile photo requirement pack. [CHAR_LIMIT=30]">Badge / Profile</string>
-  <string name="photocheck_pack_badge_desc" translatable="true" description="Summary description of the Badge / Profile photo requirement pack. [CHAR_LIMIT=150]">Is the full head in frame, eyes open, pose straight, and face uncovered (eyeglasses allowed)?</string>
-  <string name="photocheck_pack_custom_label" translatable="true" description="Preset chip title for the customizable photo requirement pack. [CHAR_LIMIT=22]">Custom</string>
-  <string name="photocheck_pack_custom_desc" translatable="true" description="Summary description of the customizable photo requirement pack. [CHAR_LIMIT=160]">Is the head in frame with open eyes, a plain background, and an uncovered face? Edit to make it yours.</string>
 
   <!-- Decision Lab v3: combined Text + Photo design reference. -->
   <!-- Decision Lab v4: two-card layout from the Figma pass. -->
@@ -2180,18 +2114,6 @@
   <!-- Decision Lab v9. -->
   <!-- Decision Lab v10. -->
   <!-- Decision Lab v11. -->
-  <string name="photocheck_live_badge" translatable="true" description="Compact badge in the top-left corner of the live camera viewfinder indicating real-time evaluation is active. [CHAR_LIMIT=14]">LIVE</string>
-  <string name="photocheck_auto_snap_toggle" translatable="true" description="Toggle pill label inside the live camera viewfinder enabling or disabling automatic photo capture as soon as all active requirements pass. [CHAR_LIMIT=24]">Auto-snap</string>
-  <string name="photocheck_snap_now_button" translatable="true" description="Action button overlaid on the live camera viewfinder allowing the user to manually snap the current frame immediately; Snap is a verb. [CHAR_LIMIT=20]">Snap now</string>
-  <string name="photocheck_auto_snapped_badge" translatable="true" description="Source badge label shown on the photo preview card when the photo was automatically snapped by live camera mode once all requirements passed. [CHAR_LIMIT=24]">Auto-snapped</string>
-  <string name="photocheck_live_short_button" translatable="true" description="Compact button label in the 4-button photo source row of Photo Requirement Check to start live camera compliance checking; Live is an adjective. [CHAR_LIMIT=16]">Live</string>
-  <string name="photocheck_retake_button" translatable="true" description="Button label in Photo Requirement Check to restart live camera compliance checking and retake a snapped live photo; Retake is a verb. [CHAR_LIMIT=18]">Retake</string>
-  <string name="photocheck_stop_short_button" translatable="true" description="Compact button label in the 4-button photo source row of Photo Requirement Check to stop live camera compliance checking; Stop is a verb. [CHAR_LIMIT=16]">Stop</string>
-  <string name="photocheck_take_short_button" translatable="true" description="Compact button label in the 4-button photo source row of Photo Requirement Check to capture a photo with the camera; Snap is a verb. [CHAR_LIMIT=16]">Snap</string>
-  <string name="photocheck_upload_short_button" translatable="true" description="Compact button label in the 4-button photo source row of Photo Requirement Check to upload a photo from the library; Upload is a verb. [CHAR_LIMIT=16]">Upload</string>
-  <string name="photocheck_sample_short_button" translatable="true" description="Compact button label in the 4-button photo source row of Photo Requirement Check to pick a bundled sample photo; Sample is a noun. [CHAR_LIMIT=16]">Sample</string>
-  <string name="photocheck_inset_pct_format" translatable="true" description="Compact percentage label inside an inset rule card overlaid on the camera viewfinder, where %1$d is the integer pass probability from 0 to 100. [CHAR_LIMIT=12]">%1$d%%</string>
-  <string name="decision_lab_tab_photo_id" translatable="true" description="Segmented tab label at the top of Decision Lab for the Photo ID Capture experience with live camera auto-snap. [CHAR_LIMIT=32]">Photo ID Capture</string>
   <string name="decision_lab_tab_dino_run" translatable="true" description="Segmented tab label at the top of Decision Lab for the AI Dino Run runner game experience. [CHAR_LIMIT=26]">AI Dino Run</string>
   <string name="decision_lab_aicore_feature_unavailable" translatable="true" description="Error message shown in a dialog when the user opens the Decision Lab feature with the system-provided AICore model, and the device does not offer what the feature needs. 'The feature' is Decision Lab. [CHAR_LIMIT=60]">The feature is unavailable on this device.</string>
   <string name="decision_lab_aicore_download_failed" translatable="true" description="Error message shown in a dialog when the download of the system-provided AICore model for the Decision Lab feature failed. 'AICore' is a product name and must not be translated. %1$s is the technical error message reported by the system, in English, e.g. 'No network'. [CHAR_LIMIT=NONE]">Download of the AICore model failed: %1$s</string>
@@ -2218,8 +2140,6 @@
   <string name="dino_game_obstacle_badge_cactus" translatable="true" description="Short uppercase canvas micro-label drawn above a single cactus obstacle on the AI Dino Run track. [CHAR_LIMIT=16]">CACTUS</string>
   <string name="dino_game_obstacle_badge_cluster" translatable="true" description="Short uppercase canvas micro-label drawn above a multi-cactus cluster obstacle on the AI Dino Run track. [CHAR_LIMIT=16]">CLUSTER</string>
   <string name="dino_game_obstacle_badge_drone" translatable="true" description="Short uppercase canvas micro-label drawn above a low-flying drone obstacle on the AI Dino Run track. [CHAR_LIMIT=16]">DRONE</string>
-  <string name="photocheck_reason_camera_shake" translatable="true" description="Failure reason shown on a photo requirement card when the frame was rejected due to camera shake between frames. Camera is a generic term (not a product name). [CHAR_LIMIT=42]">Camera shake \u2014 hold steady</string>
-  <string name="photocheck_reason_blurry_frame" translatable="true" description="Failure reason shown on a photo requirement card when the frame was rejected due to motion blur or defocus. [CHAR_LIMIT=42]">Blurry \u2014 hold phone steady</string>
   <string name="dino_game_player_lane_label" translatable="true" description="Track lane badge in AI Dino Run Side-by-Side mode identifying the human player's dinosaur track. [CHAR_LIMIT=16]">You</string>
   <string name="dino_game_score_ai_format" translatable="true" description="Score badge in AI Dino Run showing the AI dinosaur score and hit count, where %1$d is score and %2$d is hit count. [CHAR_LIMIT=24]">AI %1$d</string>
   <string name="dino_game_score_you_format" translatable="true" description="Score badge in AI Dino Run Side-by-Side mode showing the player score and hit count, where %1$d is score and %2$d is hit count. [CHAR_LIMIT=24]">You %1$d</string>
@@ -2236,11 +2156,6 @@
   <string name="dino_game_action_wait" translatable="true" description="Action label for the Wait / keep running decision option in AI Dino Run. [CHAR_LIMIT=16]">WAIT</string>
   <string name="dino_game_ai_decision_header" translatable="true" description="Header title on the live AI decision telemetry card in AI Dino Run. [CHAR_LIMIT=32]">Live AI Decision</string>
   <string name="dino_game_vision_preview_label" translatable="true" tools:ignore="HardCodedNumber" description="Label next to the miniature 768x192 vision scene preview in AI Dino Run Vision mode explaining the 16x4 ViT patch grid input. [CHAR_LIMIT=70]">768\u00d7192 TGA \u00b7 16\u00d74 ViT Patch Grid</string>
-  <string name="photocheck_subtitle" translatable="true" description="Short subtitle at the top of the Photo ID Capture screen explaining that EmbeddingGemma-2 checks ID photo compliance on device with MediaPipe Decision API. [CHAR_LIMIT=130]">Real-time on-device ID photo compliance check powered by MediaPipe Decision API</string>
-  <string name="photocheck_subtitle_aicore" translatable="true" description="Short subtitle at the top of the Photo ID Capture screen explaining that Gemini Nano checks ID photo compliance on device with the ML Kit GenAI Decision API. [CHAR_LIMIT=130]">Real-time on-device ID photo compliance check powered by ML Kit GenAI Decision API</string>
-  <string name="photocheck_save_to_gallery_button" translatable="true" description="Floating action pill label on the Photo ID Capture preview to save the active photo to the device photo gallery; Save is a verb. Gallery is a generic term for the device photo library (not a product name). [CHAR_LIMIT=32]">Save to Gallery</string>
-  <string name="photocheck_saved_to_gallery_toast" translatable="true" description="Toast message confirming that the photo in Photo ID Capture was saved to the device photo gallery. [CHAR_LIMIT=40]">Saved to photo gallery</string>
-  <string name="photocheck_save_to_gallery_error_toast" translatable="true" description="Toast message shown when saving the photo to the device photo gallery fails. [CHAR_LIMIT=40]">Failed to save photo</string>
   <string name="decision_lab_add_question" translatable="true" description="Button in the Decisions card that opens the editor to add a question. [CHAR_LIMIT=24]">Add question</string>
   <string name="decision_lab_cancel_button" translatable="true" description="Button label in the question editor bottom sheet that dismisses the sheet without saving. [CHAR_LIMIT=16]">Cancel</string>
   <string name="decision_lab_certainty_leaning" translatable="true" description="Plain-language certainty label on a Decision Lab result card when the winning answer has a moderate probability. [CHAR_LIMIT=16]">Leaning</string>
@@ -2259,11 +2174,7 @@
   <string name="decision_lab_json_sheet_title" translatable="true" description="Title of the modal bottom sheet inspecting the Decision API JSON request schema and calibrated response in AI Dino Run. [CHAR_LIMIT=40]">Decision JSON inspector</string>
   <string name="decision_lab_latency_backend_format" translatable="true" description="Neutral status chip showing last run time in milliseconds and the hardware backend, e.g. 84 ms · GPU. [CHAR_LIMIT=28]">%1$d ms \u00b7 %2$s</string>
   <string name="decision_lab_not_run" translatable="true" description="Shown in place of an answer on a question row before a photo has been evaluated. [CHAR_LIMIT=16]">Not run</string>
-  <string name="decision_lab_photo_check_helper" translatable="true" description="Helper under the Decisions header in Photo Check explaining that several questions are answered in one on-device pass, with ID photo rules as the example set. [CHAR_LIMIT=125]">Checks a photo against several questions in one pass, on device. Example: ID photo rules.</string>
-  <string name="decision_lab_photo_met_format" translatable="true" description="Summary at the top of photo results, where %1$d is the number of requirements met and %2$d the number checked. [CHAR_LIMIT=24]">%1$d of %2$d met</string>
   <string name="decision_lab_question_prompt_label" translatable="true" description="Label of the text field for editing an individual question in Decision Lab. [CHAR_LIMIT=30]">Question</string>
-  <string name="decision_lab_tab_photo_check" translatable="true" description="Segmented tab label in Decision Lab for checking a photo against questions. [CHAR_LIMIT=20]">Photo Check</string>
-  <string name="decision_lab_tab_tooltip_body_photo_check" translatable="true" description="Body of the one-time tooltip explaining the two Decision Lab tabs. [CHAR_LIMIT=160]">AI Dino Run shows the model deciding in real time. Photo Check checks a photo against rules in one pass.</string>
   <string name="decision_lab_tab_tooltip_got_it" translatable="true" description="Button on the one-time Decision Lab tab switcher tooltip that acknowledges and dismisses it. [CHAR_LIMIT=18]">Got it</string>
   <string name="decision_lab_tab_tooltip_title" translatable="true" description="Title of the one-time tooltip that points at the Decision Lab tab switcher (AI Dino Run and Photo Check) on first open. [CHAR_LIMIT=40]">Two ways to see decisions</string>
   <!-- Locale-invariant brand wordmark engraved on the handheld bezel, matching app_name. -->
@@ -2284,23 +2195,6 @@
   <string name="dino_game_prewarming_pct_format" translatable="true" description="Shown over the AI Dino Run screen while the model pre-warms, where %1$d is the integer progress percentage from 0 to 100. [CHAR_LIMIT=32]">Pre-warming\u2026 %1$d%%</string>
   <string name="dino_game_tap_track_onboarding_hint" translatable="true" description="One-time hint shown near the AI Dino Run track after the first Play, telling the user they can tap the track to add obstacles. [CHAR_LIMIT=45]">Tap the track to drop obstacles</string>
   <string name="dino_game_vision_unavailable_reason" translatable="true" description="Tooltip shown when the disabled Vision input chip is tapped in AI Dino Run. [CHAR_LIMIT=125]">This model doesn\'t support image input. Choose a model that supports images to use Vision.</string>
-  <string name="photocheck_auto_capture_caption" translatable="true" description="Caption above the shutter when auto-capture is on. [CHAR_LIMIT=42]">Captures when all checks pass</string>
-  <string name="photocheck_auto_capture_chip" translatable="true" description="Toggle chip over the live camera that captures automatically when all checks pass. [CHAR_LIMIT=20]">Auto-capture</string>
-  <string name="photocheck_auto_capture_off_cd" translatable="true" description="Accessibility description of the auto-capture toggle in the camera when off. [CHAR_LIMIT=30]">Auto-capture: off</string>
-  <string name="photocheck_auto_capture_on_cd" translatable="true" description="Accessibility description of the auto-capture toggle in the camera when on. [CHAR_LIMIT=30]">Auto-capture: on</string>
-  <string name="photocheck_auto_captured_pill" translatable="true" description="Pill over a photo that was captured automatically. [CHAR_LIMIT=20]">Auto-captured</string>
-  <string name="photocheck_empty_body" translatable="true" description="Body text in the empty photo area of Photo Check. [CHAR_LIMIT=80]">Use the camera, upload one, or try a sample.</string>
-  <string name="photocheck_empty_title" translatable="true" description="Title in the empty photo area of Photo Check. [CHAR_LIMIT=30]">Add a photo</string>
-  <string name="photocheck_photo_short_button" translatable="true" description="Photo source button that takes a photo with the system camera. [CHAR_LIMIT=10]">Photo</string>
-  <string name="photocheck_save_to_gallery_cd" translatable="true" description="Accessibility description of the save icon button on a captured photo. [CHAR_LIMIT=30]">Save to gallery</string>
-  <string name="photocheck_shutter_cd" translatable="true" description="Accessibility description of the round shutter button in the live camera. [CHAR_LIMIT=30]">Take photo</string>
-  <string name="photocheck_status_borderline" translatable="true" description="Status badge text on a requirement row when calibrated pass probability is between 38 and 49 percent. [CHAR_LIMIT=20]">Borderline</string>
-  <string name="photocheck_status_needs_fix" translatable="true" description="Status badge text on a requirement row when calibrated pass probability is below 38 percent. [CHAR_LIMIT=20]">Needs fix</string>
-  <string name="photocheck_status_pass" translatable="true" description="Status badge text on a requirement row when calibrated pass probability is 50 percent or higher. [CHAR_LIMIT=14]">Pass</string>
-  <string name="photocheck_status_pct_borderline" translatable="true" description="Compact status pill on a borderline photo requirement row combining Borderline and calibrated pass percentage, where %1$d is the integer percentage from 0 to 100 (for example, 44). [CHAR_LIMIT=32]">Borderline \u00b7 %1$d%%</string>
-  <string name="photocheck_status_pct_fail" translatable="true" description="Compact status pill on a failing photo requirement row combining Needs fix and calibrated pass percentage, where %1$d is the integer percentage from 0 to 100 (for example, 8). [CHAR_LIMIT=30]">Needs fix \u00b7 %1$d%%</string>
-  <string name="photocheck_status_pct_pass" translatable="true" description="Compact status pill on a passing photo requirement row combining Pass and calibrated pass percentage, where %1$d is the integer percentage from 0 to 100 (for example, 96). [CHAR_LIMIT=24]">Pass \u00b7 %1$d%%</string>
-  <string name="photocheck_switch_camera_cd" translatable="true" description="Accessibility description of the button that switches between front and back camera. [CHAR_LIMIT=30]">Switch camera</string>
   <string name="question_include_helper" translatable="true" description="Helper under the Include in evaluation switch. [CHAR_LIMIT=80]">Turn off to skip this question without deleting it.</string>
   <string name="question_levels_helper" translatable="true" description="Helper under the Score levels field. [CHAR_LIMIT=60]">One per line, from lowest to highest.</string>
   <string name="question_meanings_helper" translatable="true" description="Helper under the optional Yes/No meaning fields. [CHAR_LIMIT=115]">Optional. Describe what counts as yes and what counts as no. It improves accuracy.</string>
@@ -2346,5 +2240,4 @@
   <!-- N3.11: pure search bar widget + second launcher icon. -->
   <string name="search_bar_widget_label">Search bar</string>
   <string name="search_bar_widget_desc">Öffnet die Sofort-Mediensuche – reine Suchleiste wie in der App.</string>
-  <string name="instant_media_search_alias_label">Sofort-Mediensuche</string>
 </resources>

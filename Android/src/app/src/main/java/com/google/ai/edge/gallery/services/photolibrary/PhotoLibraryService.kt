@@ -28,6 +28,7 @@ import android.location.Geocoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
@@ -67,9 +68,12 @@ data class PhotoAsset(
   val deviceModel: String? = null,
   val isVideo: Boolean = false,
   val durationMs: Long? = null,
-  // N3.10: document/file asset (PDF, text, office) included optionally in search.
+  // File assets stay distinct from still photos and videos in the search/index pipeline.
   val isDocument: Boolean = false,
   val mimeType: String? = null,
+  // Animated formats such as GIF/APNG/TGS are file assets in their own right, not silently mixed
+  // into the still-photo or video collections.
+  val isAnimation: Boolean = false,
 ) {
   fun getLocationString(): String {
     if (!locationName.isNullOrBlank()) return locationName
@@ -259,6 +263,25 @@ class DefaultPhotoLibraryService(
     // in-memory asset metadata without redundant disk/MediaStore queries.
     private val assetCache = ConcurrentHashMap<String, PhotoAsset>()
     private val customAssets = ConcurrentHashMap<String, PhotoAsset>()
+    private val knownIndexedFilePaths = ConcurrentHashMap.newKeySet<String>()
+
+    private val animationExtensions = setOf("gif", "apng", "tgs")
+    private val stillImageExtensions =
+      setOf(
+        "jpg", "jpeg", "png", "heic", "heif", "webp", "avif", "bmp", "tif", "tiff", "dng", "raw",
+        "cr2", "cr3", "nef", "nrw", "arw", "orf", "rw2", "raf", "jxl", "ico",
+      )
+    private val videoExtensions =
+      setOf(
+        "mp4", "m4v", "mov", "mkv", "webm", "3gp", "avi", "mpeg", "mpg", "ts", "m2ts",
+        "mts", "wmv", "flv", "vob", "ogv", "mxf",
+      )
+
+    private fun extensionOf(name: String): String =
+      name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+
+    private fun isAnimationFile(name: String, mimeType: String?): Boolean =
+      extensionOf(name) in animationExtensions || mimeType == "image/gif"
 
     @VisibleForTesting(otherwise = VisibleForTesting.NONE)
     internal fun putBitmap(key: String, bitmap: Bitmap) {
@@ -577,18 +600,22 @@ class DefaultPhotoLibraryService(
 
   /**
    * N3.10: documents/files from MediaStore.Files (covers Downloads/Documents folders the app may
-   * read). IDs are prefixed "file:" so they never collide with photo/video IDs. Only document-like
-   * MIME types are returned; images/videos stay with the photo path.
+   * read). IDs are prefixed "file:" so they never collide with photo/video IDs. Non-image/video
+   * file types, including files with missing MIME metadata, are exposed as searchable file assets.
    */
   internal fun queryDocumentAssets(removedIds: Set<String>): List<PhotoAsset> {
+    knownIndexedFilePaths.clear()
     val assets = mutableListOf<PhotoAsset>()
-    // Include arbitrary user files (source, archives, packages, audio, fonts, office and
-    // configuration formats) rather than maintaining a brittle MIME allow-list. Animated GIFs
-    // are also exposed as file assets; still-image/video rows remain in their dedicated queries.
-    val selection = "${MediaStore.Files.FileColumns.MIME_TYPE} IS NOT NULL AND " +
-      "(${MediaStore.Files.FileColumns.MIME_TYPE} NOT LIKE 'image/%' OR " +
-      "${MediaStore.Files.FileColumns.MIME_TYPE} = 'image/gif') AND " +
-      "${MediaStore.Files.FileColumns.MIME_TYPE} NOT LIKE 'video/%'"
+    // Include all non-image/video files (including MIME-less and uncommon extensions such as
+    // APK, EXE, keystore, crypt14, source/config files, audio, fonts and archives). Animations
+    // are selected separately so they never inflate still-image/video indexing.
+    val name = MediaStore.Files.FileColumns.DISPLAY_NAME
+    val mime = MediaStore.Files.FileColumns.MIME_TYPE
+    val animationSelection = animationExtensions.joinToString(" OR ") { "$name LIKE '%.$it'" }
+    val selection =
+      "$name IS NOT NULL AND ($mime IS NULL OR " +
+        "($mime NOT LIKE 'image/%' AND $mime NOT LIKE 'video/%') OR " +
+        "($animationSelection))"
     val projection =
       arrayOf(
         MediaStore.Files.FileColumns._ID,
@@ -596,6 +623,7 @@ class DefaultPhotoLibraryService(
         MediaStore.Files.FileColumns.MIME_TYPE,
         MediaStore.Files.FileColumns.SIZE,
         MediaStore.Files.FileColumns.DATE_MODIFIED,
+        MediaStore.Files.FileColumns.DATA,
       )
     try {
       context.contentResolver
@@ -612,10 +640,24 @@ class DefaultPhotoLibraryService(
           val mimeCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.MIME_TYPE)
           val sizeCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.SIZE)
           val dateCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATE_MODIFIED)
+          val pathCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA)
           while (cursor.moveToNext()) {
             val numericId = cursor.getLong(idCol)
             val id = "file:$numericId"
             if (id in removedIds) continue
+            val displayName =
+              if (nameCol >= 0) cursor.getString(nameCol) ?: "Datei $numericId" else "Datei $numericId"
+            val mimeType = if (mimeCol >= 0) cursor.getString(mimeCol) else null
+            if (pathCol >= 0 && !cursor.isNull(pathCol)) {
+              val indexedFile = File(cursor.getString(pathCol))
+              if (indexedFile.isDirectory) continue
+              knownIndexedFilePaths.add(indexedFile.absolutePath)
+            }
+            val animation = isAnimationFile(displayName, mimeType)
+            val extension = extensionOf(displayName)
+            if (!animation && (extension in stillImageExtensions || extension in videoExtensions)) {
+              continue
+            }
             val asset =
               PhotoAsset(
                 id = id,
@@ -628,11 +670,10 @@ class DefaultPhotoLibraryService(
                   if (dateCol >= 0) cursor.getLong(dateCol) * 1000L
                   else System.currentTimeMillis(),
                 sizeBytes = if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L,
-                displayName =
-                  if (nameCol >= 0) cursor.getString(nameCol) ?: "Datei $numericId"
-                  else "Datei $numericId",
+                displayName = displayName,
                 isDocument = true,
-                mimeType = if (mimeCol >= 0) cursor.getString(mimeCol) else null,
+                mimeType = mimeType,
+                isAnimation = animation,
               )
             assetCache[id] = asset
             assets.add(asset)
@@ -641,6 +682,56 @@ class DefaultPhotoLibraryService(
     } catch (e: Exception) {
       // No permission / no readable files: visible via empty result + log, never a crash.
       Log.e(TAG, "MediaStore document query failed: ${e.message}")
+    }
+    return assets
+  }
+
+  /**
+   * Includes ordinary files that MediaStore has not indexed yet. Android's all-files permission
+   * is required; Android/data and Android/obb remain excluded because Android intentionally blocks
+   * access to other apps' private data. Visible files of any extension are eligible.
+   */
+  private fun queryUnindexedStorageFiles(removedIds: Set<String>): List<PhotoAsset> {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !FullFileAccess.isGranted()) {
+      return emptyList()
+    }
+    val root = Environment.getExternalStorageDirectory()
+    if (!root.isDirectory) return emptyList()
+    val assets = mutableListOf<PhotoAsset>()
+    try {
+      root.walkTopDown()
+        .onEnter { directory ->
+          val name = directory.name.lowercase(Locale.ROOT)
+          val parentIsAndroid = directory.parentFile?.name.equals("Android", ignoreCase = true)
+          !directory.name.startsWith(".") && !(parentIsAndroid && name in setOf("data", "obb"))
+        }
+        .forEach { file ->
+          if (!file.isFile || !file.canRead() || file.name.startsWith(".")) return@forEach
+          val extension = extensionOf(file.name)
+          // Keep animations as a separate file kind, but avoid duplicating still-image/video rows.
+          if (extension in stillImageExtensions || extension in videoExtensions) return@forEach
+          val path = file.absolutePath
+          if (path in knownIndexedFilePaths) return@forEach
+          val id = "path:$path"
+          if (id in removedIds) return@forEach
+          val mime = android.webkit.MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(extension)
+          val asset =
+            PhotoAsset(
+              id = id,
+              contentUri = Uri.fromFile(file),
+              dateTaken = file.lastModified(),
+              sizeBytes = file.length(),
+              displayName = file.name,
+              isDocument = true,
+              mimeType = mime,
+              isAnimation = isAnimationFile(file.name, mime),
+            )
+          assetCache[id] = asset
+          assets.add(asset)
+        }
+    } catch (e: Exception) {
+      Log.w(TAG, "Shared-storage file scan stopped safely: ${e.message}")
     }
     return assets
   }
@@ -701,6 +792,8 @@ class DefaultPhotoLibraryService(
         MediaStore.Files.FileColumns._ID,
         MediaStore.Files.FileColumns.DATE_TAKEN,
         MediaStore.Files.FileColumns.MEDIA_TYPE,
+        MediaStore.Files.FileColumns.DISPLAY_NAME,
+        MediaStore.Files.FileColumns.MIME_TYPE,
       )
     val selection =
       "${MediaStore.Files.FileColumns.MEDIA_TYPE} = ? OR ${MediaStore.Files.FileColumns.MEDIA_TYPE} = ?"
@@ -723,7 +816,12 @@ class DefaultPhotoLibraryService(
         )
         ?.use { cursor ->
           val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+          val nameColumn = cursor.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME)
+          val mimeColumn = cursor.getColumnIndex(MediaStore.Files.FileColumns.MIME_TYPE)
           while (cursor.moveToNext()) {
+            val displayName = if (nameColumn >= 0) cursor.getString(nameColumn).orEmpty() else ""
+            val mimeType = if (mimeColumn >= 0) cursor.getString(mimeColumn) else null
+            if (isAnimationFile(displayName, mimeType)) continue
             if (maxCount != null && scannedCount >= maxCount) break
             scannedCount++
             val id = cursor.getLong(idColumn).toString()
@@ -741,7 +839,12 @@ class DefaultPhotoLibraryService(
         resolver
           .query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_TAKEN),
+            arrayOf(
+              MediaStore.Images.Media._ID,
+              MediaStore.Images.Media.DATE_TAKEN,
+              MediaStore.Images.Media.DISPLAY_NAME,
+              MediaStore.Images.Media.MIME_TYPE,
+            ),
             null,
             null,
             sortOrder,
@@ -749,7 +852,12 @@ class DefaultPhotoLibraryService(
           ?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
             val dateColumn = cursor.getColumnIndex(MediaStore.Images.Media.DATE_TAKEN)
+            val nameColumn = cursor.getColumnIndex(MediaStore.Images.Media.DISPLAY_NAME)
+            val mimeColumn = cursor.getColumnIndex(MediaStore.Images.Media.MIME_TYPE)
             while (cursor.moveToNext()) {
+              val displayName = if (nameColumn >= 0) cursor.getString(nameColumn).orEmpty() else ""
+              val mimeType = if (mimeColumn >= 0) cursor.getString(mimeColumn) else null
+              if (isAnimationFile(displayName, mimeType)) continue
               val id = cursor.getLong(idColumn)
               val dateTaken = if (dateColumn >= 0) cursor.getLong(dateColumn) else 0L
               imageVideoIds.add(id to dateTaken)
@@ -797,6 +905,7 @@ class DefaultPhotoLibraryService(
       // N3.10: documents join the same indexing/search pipeline when enabled.
       if (isIncludeFilesEnabled()) {
         ids.addAll(queryDocumentAssets(removedIds).map { it.id })
+        ids.addAll(queryUnindexedStorageFiles(removedIds).map { it.id })
       }
       val customList = loadStoredCustomAssets()
       val existingIds = ids.toHashSet()
@@ -821,6 +930,23 @@ class DefaultPhotoLibraryService(
 
       val cached = assetCache[id] ?: customAssets[id]
       if (cached != null) return@withContext cached
+
+      if (id.startsWith("path:")) {
+        val file = File(id.removePrefix("path:"))
+        if (!file.isFile || !file.canRead()) return@withContext null
+        val extension = extensionOf(file.name)
+        val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+        return@withContext PhotoAsset(
+          id = id,
+          contentUri = Uri.fromFile(file),
+          dateTaken = file.lastModified(),
+          sizeBytes = file.length(),
+          displayName = file.name,
+          isDocument = true,
+          mimeType = mime,
+          isAnimation = isAnimationFile(file.name, mime),
+        ).also { assetCache[id] = it }
+      }
 
       if (id.startsWith("content://") || id.startsWith("file://") || id.startsWith("/")) {
         val customList = loadStoredCustomAssets()
@@ -1015,6 +1141,7 @@ class DefaultPhotoLibraryService(
             MediaStore.Files.FileColumns.SIZE,
             MediaStore.Files.FileColumns.DISPLAY_NAME,
             MediaStore.Files.FileColumns.DURATION,
+            MediaStore.Files.FileColumns.MIME_TYPE,
           )
         val selection =
           "${MediaStore.Files.FileColumns.MEDIA_TYPE} = ? OR ${MediaStore.Files.FileColumns.MEDIA_TYPE} = ?"
@@ -1043,10 +1170,9 @@ class DefaultPhotoLibraryService(
               val sizeCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.SIZE)
               val nameCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME)
               val durCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DURATION)
+              val mimeCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.MIME_TYPE)
 
               while (cursor.moveToNext()) {
-                if (maxCount != null && scannedCount >= maxCount) break
-                scannedCount++
                 val id = cursor.getLong(idCol).toString()
                 if (id in removedIds) continue
                 val numericId = cursor.getLong(idCol)
@@ -1073,6 +1199,10 @@ class DefaultPhotoLibraryService(
                   if (nameCol >= 0) {
                     cursor.getString(nameCol) ?: (if (isVideo) "Video $id" else "Photo $id")
                   } else (if (isVideo) "Video $id" else "Photo $id")
+                val mimeType = if (mimeCol >= 0) cursor.getString(mimeCol) else null
+                if (isAnimationFile(displayName, mimeType)) continue
+                if (maxCount != null && scannedCount >= maxCount) break
+                scannedCount++
                 val durationMs =
                   if (durCol >= 0 && !cursor.isNull(durCol)) cursor.getLong(durCol) else null
 
@@ -1090,6 +1220,7 @@ class DefaultPhotoLibraryService(
                       "${Build.MANUFACTURER.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }} ${Build.MODEL}",
                     isVideo = isVideo,
                     durationMs = durationMs,
+                    mimeType = mimeType,
                   )
                 assetCache[id] = asset
                 assets.add(asset)
@@ -1134,6 +1265,7 @@ class DefaultPhotoLibraryService(
                   val sizeBytes = if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L
                   val displayName =
                     if (nameCol >= 0) cursor.getString(nameCol) ?: "Photo $id" else "Photo $id"
+                  if (isAnimationFile(displayName, null)) continue
                   val asset =
                     PhotoAsset(
                       id = id,
@@ -1226,6 +1358,7 @@ class DefaultPhotoLibraryService(
       // N3.10: documents appear in the grid/search when enabled.
       if (isIncludeFilesEnabled()) {
         assets.addAll(queryDocumentAssets(removedIds))
+        assets.addAll(queryUnindexedStorageFiles(removedIds))
         assets.sortByDescending { it.dateTaken }
       }
 

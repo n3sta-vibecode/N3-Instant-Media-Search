@@ -33,7 +33,7 @@ android {
   compileSdk { this.version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
-      applicationId = "com.google.aiedge.gallery.n3"
+      applicationId = "com.n3.instant.media.search"
       minSdk = 31
       targetSdk = 37
       versionCode = 73
@@ -44,7 +44,7 @@ android {
     manifestPlaceholders["appAuthRedirectScheme"] =
         "REPLACE_WITH_YOUR_REDIRECT_SCHEME_IN_HUGGINGFACE_APP"
     manifestPlaceholders["applicationName"] = "com.google.ai.edge.gallery.GalleryApplication"
-    manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
+    manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_search"
 
     buildConfigField("String", "FEEDBACK_API_KEY", "\"\"")
 
@@ -55,13 +55,17 @@ android {
   }
 
   signingConfigs {
-    // N3: fixed debug key saved in the workspace so updates install over the
-    // previous N3 build (models and analysis index are kept).
+    // Keep using the repository-local key when it is present, but do not require it in source
+    // archives. Android Gradle Plugin's standard per-user debug key is used otherwise.
+    // Store builds must never reuse this key.
     getByName("debug") {
-      storeFile = file("../../../debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+      val workspaceDebugKeystore = file("../../../debug.keystore")
+      if (workspaceDebugKeystore.isFile) {
+        storeFile = workspaceDebugKeystore
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+      }
     }
   }
 
@@ -69,7 +73,20 @@ android {
     release {
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      // Preserve the established local release key for this project's direct APK workflow.
       signingConfig = signingConfigs.getByName("debug")
+    }
+
+    // Dedicated unsigned artifact target for F-Droid's source-build pipeline.
+    // This is only build-type scaffolding: dependency and binary audits listed in
+    // F-DROID-READINESS.md still have to pass before this is submitted to F-Droid.
+    create("fdroid") {
+      initWith(getByName("release"))
+      isDebuggable = false
+      isMinifyEnabled = false
+      matchingFallbacks += listOf("release")
+      // F-Droid must sign the accepted build with its own repository key.
+      signingConfig = null
     }
   }
   compileOptions {
@@ -83,9 +100,27 @@ android {
   packaging {
     jniLibs {
       pickFirsts.add("**/liblitertlm_jni.so")
-      // NPU dispatch libs (Apache-2.0) must be extracted; QNN libs are NOT bundled (n3.5 license cleanup) to nativeLibraryDir for LiteRT to scan/dlopen.
+      // Never package proprietary Qualcomm QNN runtime binaries from the source tree.
+      excludes.add("**/libQnn*.so")
+      // NPU dispatch libs (Apache-2.0) must be extracted to nativeLibraryDir for LiteRT.
       useLegacyPackaging = true
     }
+  }
+}
+
+// AGP does not supply the dependency report for debug variants, so the OSS Licenses plugin
+// normally generates only a "Debug License Info" placeholder there. Use the complete license
+// resources generated for release in the debug app as well, and suppress that placeholder task.
+android.sourceSets.getByName("debug").res.srcDir(
+  file("$buildDir/generated/res/releaseOssLicensesTask")
+)
+tasks.matching { it.name == "debugOssLicensesTask" }.configureEach { enabled = false }
+// AGP has several debug tasks that inspect source-set resources before merging them
+// (navigation resources, source-set mapping, deep-link extraction, and resource generation).
+// All debug tasks must wait for the release task that produces the complete license resources.
+tasks.configureEach {
+  if (name.contains("Debug")) {
+    dependsOn("releaseOssLicensesTask")
   }
 }
 

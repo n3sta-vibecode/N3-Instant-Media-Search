@@ -95,7 +95,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.Cameraswitch
@@ -128,6 +127,8 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.DropdownMenu
@@ -154,6 +155,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -206,6 +208,7 @@ import com.google.ai.edge.gallery.services.semanticretrieval.SemanticRetrievalRe
 import com.google.ai.edge.gallery.services.semanticretrieval.SemanticRetrievalService
 import com.google.ai.edge.gallery.ui.common.LiveCameraView
 import com.google.ai.edge.gallery.ui.common.SmallFilledTonalButton
+import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -245,6 +248,7 @@ fun SmartAlbumSearchScreen(
   val isSearching by searchViewModel.isSearching.collectAsState()
   val galleryGridState = rememberLazyGridState()
   val resultsGridState = rememberLazyGridState()
+  var gridColumns by rememberSaveable { mutableIntStateOf(3) }
 
   LaunchedEffect(shouldRequestPhotoAccess) {
     if (shouldRequestPhotoAccess) {
@@ -334,6 +338,12 @@ fun SmartAlbumSearchScreen(
   }
   var showRemoveConfirmDialog by remember { mutableStateOf(false) }
   var showRemoveAllDialog by remember { mutableStateOf(false) }
+  var hasFullFileAccess by remember {
+    mutableStateOf(com.google.ai.edge.gallery.common.FullFileAccess.isGranted())
+  }
+  var includeFiles by remember {
+    mutableStateOf(searchViewModel.photoLibraryService.isIncludeFilesEnabled())
+  }
   val snackbarHostState = remember { SnackbarHostState() }
   val coroutineScope = rememberCoroutineScope()
 
@@ -373,7 +383,22 @@ fun SmartAlbumSearchScreen(
   DisposableEffect(lifecycleOwner) {
     val observer = LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_RESUME) {
-        searchViewModel.mainViewModel?.triggerPrioritizedIndexing()
+        val granted = com.google.ai.edge.gallery.common.FullFileAccess.isGranted()
+        val fullAccessWasJustGranted = granted && !hasFullFileAccess
+        hasFullFileAccess = granted
+        coroutineScope.launch {
+          val filesWereEnabled = searchViewModel.photoLibraryService.isIncludeFilesEnabled()
+          if (granted && (!filesWereEnabled || fullAccessWasJustGranted)) {
+            includeFiles = true
+            if (!filesWereEnabled) {
+              searchViewModel.photoLibraryService.setIncludeFilesEnabled(true)
+            }
+            searchViewModel.refreshAssets()
+            searchViewModel.mainViewModel?.refreshUserPhotos()
+          } else {
+            searchViewModel.mainViewModel?.triggerPrioritizedIndexing()
+          }
+        }
       }
     }
     lifecycleOwner.lifecycle.addObserver(observer)
@@ -699,14 +724,24 @@ fun SmartAlbumSearchScreen(
                           },
                         )
                         // N3.10: optionally include documents/files in index + search.
-                        var includeFiles by
-                          remember {
-                            mutableStateOf(
-                              searchViewModel.photoLibraryService.isIncludeFilesEnabled()
-                            )
-                          }
                         DropdownMenuItem(
-                          text = { Text("Alle Dateien ansehen") },
+                          text = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                              Text(stringResource(R.string.smartalbum_include_all_files))
+                              Spacer(modifier = Modifier.width(8.dp))
+                              Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                              ) {
+                                Text(
+                                  text = "BETA",
+                                  style = MaterialTheme.typography.labelSmall,
+                                  color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                )
+                              }
+                            }
+                          },
                           leadingIcon = {
                             Icon(
                               imageVector = Icons.Outlined.FolderOpen,
@@ -723,17 +758,14 @@ fun SmartAlbumSearchScreen(
                                   searchViewModel.photoLibraryService
                                     .setIncludeFilesEnabled(enabled)
                                   searchViewModel.refreshAssets()
-                                  if (enabled) {
-                                    searchViewModel.mainViewModel?.startIndexing()
-                                  }
+                                  searchViewModel.mainViewModel?.refreshUserPhotos()
                                 }
                                 android.widget.Toast.makeText(
                                     context,
-                                    if (enabled)
-                                      "Dateien werden einbezogen (PDF/Text/Office). " +
-                                        "Falls keine erscheinen: Dateizugriff in den " +
-                                        "App-Einstellungen erlauben."
-                                    else "Dateien werden nicht mehr einbezogen.",
+                                    context.getString(
+                                      if (enabled) R.string.smartalbum_files_enabled_toast
+                                      else R.string.smartalbum_files_disabled_toast
+                                    ),
                                     android.widget.Toast.LENGTH_LONG,
                                   )
                                   .show()
@@ -741,6 +773,24 @@ fun SmartAlbumSearchScreen(
                             )
                           },
                           onClick = {},
+                        )
+                        DropdownMenuItem(
+                          text = { Text(stringResource(R.string.third_party_libraries)) },
+                          leadingIcon = {
+                            Icon(
+                              imageVector = Icons.Outlined.Info,
+                              contentDescription = null,
+                            )
+                          },
+                          onClick = {
+                            showManageMenu = false
+                            OssLicensesMenuActivity.setActivityTitle(
+                              context.getString(R.string.third_party_libraries)
+                            )
+                            context.startActivity(
+                              Intent(context, OssLicensesMenuActivity::class.java)
+                            )
+                          },
                         )
                         DropdownMenuItem(
                           text = {
@@ -754,32 +804,30 @@ fun SmartAlbumSearchScreen(
                         )
                         // N3.11: "Voller Dateizugriff" – foundation for reliable deletion and
                         // full file scanning. Shows the current state; tap opens system settings.
-                        var fullFileAccess by remember {
-                          mutableStateOf(
-                            com.google.ai.edge.gallery.common.FullFileAccess.isGranted()
-                          )
-                        }
                         DropdownMenuItem(
                           text = {
                             Text(
-                              if (fullFileAccess) "Voller Dateizugriff (aktiv)"
-                              else "Voller Dateizugriff aktivieren…"
+                              stringResource(
+                                if (hasFullFileAccess)
+                                  R.string.smartalbum_full_file_access_enabled
+                                else R.string.smartalbum_full_file_access_enable
+                              )
                             )
                           },
                           trailingIcon = {
                             Icon(
                               imageVector =
-                                if (fullFileAccess) Icons.Default.CheckCircle
+                                if (hasFullFileAccess) Icons.Default.CheckCircle
                                 else Icons.Default.Lock,
                               contentDescription = null,
                               tint =
-                                if (fullFileAccess) MaterialTheme.colorScheme.primary
+                                if (hasFullFileAccess) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                           },
                           onClick = {
                             showManageMenu = false
-                            if (!fullFileAccess) {
+                            if (!hasFullFileAccess) {
                               try {
                                 context.startActivity(
                                   com.google.ai.edge.gallery.common.FullFileAccess
@@ -877,12 +925,15 @@ fun SmartAlbumSearchScreen(
             } else {
               LazyVerticalGrid(
                 state = galleryGridState,
-                columns = GridCells.Fixed(3),
+                columns = GridCells.Fixed(gridColumns),
                 contentPadding =
                   PaddingValues(top = 4.dp, start = 8.dp, end = 8.dp, bottom = 120.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier =
+                  Modifier.weight(1f).fillMaxWidth().pinchToAdjustGrid(gridColumns) {
+                    gridColumns = it
+                  },
               ) {
                 items(displayAssets, key = { it.id }) { asset ->
                   val isAnalyzed = asset.id in indexedIds
@@ -1036,14 +1087,17 @@ fun SmartAlbumSearchScreen(
                   )
 
                 LazyVerticalGrid(
-                  columns = GridCells.Fixed(3),
+                  columns = GridCells.Fixed(gridColumns),
                   state = resultsGridState,
                   contentPadding =
                     PaddingValues(top = 8.dp, start = 8.dp, end = 8.dp, bottom = 120.dp),
                   horizontalArrangement = Arrangement.spacedBy(4.dp),
                   verticalArrangement = Arrangement.spacedBy(4.dp),
                   modifier =
-                    Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = resultsAlpha },
+                    Modifier.weight(1f)
+                      .fillMaxWidth()
+                      .graphicsLayer { alpha = resultsAlpha }
+                      .pinchToAdjustGrid(gridColumns) { gridColumns = it },
                 ) {
                   items(state.matches.distinctBy { it.asset.id }, key = { it.asset.id }) { match ->
                     val isSelected = match.asset.id in selectedPhotoIds
@@ -1250,11 +1304,18 @@ fun SmartAlbumSearchScreen(
 
           // Search bar
           Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shadowElevation = 6.dp,
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border =
+              BorderStroke(
+                width = if (isSearchFocused) 1.5.dp else 1.dp,
+                color =
+                  if (isSearchFocused) MaterialTheme.colorScheme.primary
+                  else MaterialTheme.colorScheme.outlineVariant,
+              ),
+            shadowElevation = if (isSearchFocused) 4.dp else 2.dp,
             modifier =
-              Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp).clickable {
+              Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(64.dp).clickable {
                 focusRequester.requestFocus()
                 keyboardController?.show()
               },
@@ -1365,12 +1426,16 @@ fun SmartAlbumSearchScreen(
                 }
               }
 
-              Box(modifier = Modifier.weight(1f)) {
+              Box(
+                modifier = Modifier.weight(1f).fillMaxSize(),
+                contentAlignment = Alignment.CenterStart,
+              ) {
                 if (searchText.isEmpty() && selectedImageAsset == null) {
                   Text(
                     text = stringResource(R.string.smartalbum_search_placeholder_term),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                   )
                 }
                 BasicTextField(
@@ -1494,28 +1559,39 @@ private fun BackgroundAssetGridTile(
       }
     }
 
-    if (asset.isDocument && bitmap == null) {
+    if (bitmap == null) {
       Column(
         modifier = Modifier.fillMaxSize().padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
       ) {
         Icon(
-          imageVector = Icons.Outlined.Description,
+          imageVector =
+            when {
+              asset.isVideo -> Icons.Default.PlayArrow
+              asset.isDocument -> Icons.Outlined.Description
+              else -> Icons.Outlined.Image
+            },
           contentDescription = null,
           tint = MaterialTheme.colorScheme.primary,
           modifier = Modifier.size(38.dp),
         )
         Spacer(Modifier.height(6.dp))
         Text(
-          asset.displayName,
+          asset.displayName.ifBlank { "Unbekannte Datei" },
           style = MaterialTheme.typography.labelMedium,
           color = MaterialTheme.colorScheme.onSurface,
           maxLines = 3,
           overflow = TextOverflow.Ellipsis,
           textAlign = TextAlign.Center,
         )
-        val fileType = asset.displayName.substringAfterLast('.', "DATEI").uppercase()
+        val fileType =
+          when {
+            asset.isAnimation -> "ANIMATION"
+            asset.isVideo -> "VIDEO"
+            asset.isDocument -> asset.displayName.substringAfterLast('.', "DATEI").uppercase()
+            else -> "BILD"
+          }
         Text(
           "$fileType · ${formatFileSize(asset.sizeBytes)}",
           style = MaterialTheme.typography.labelSmall,
@@ -1545,7 +1621,7 @@ private fun BackgroundAssetGridTile(
 
     // Fade out the bottom of visual media; document cards keep their file information on a
     // clean, high-contrast Material surface.
-    if (!asset.isDocument || bitmap != null) {
+    if (bitmap != null) {
       Box(
         modifier =
           Modifier.fillMaxSize()
@@ -1558,7 +1634,7 @@ private fun BackgroundAssetGridTile(
       )
     }
 
-    if (!asset.isDocument) {
+    if (!asset.isDocument && bitmap != null) {
       Text(
         text =
           if (isAnalyzed) stringResource(R.string.smartalbum_analyzed)
@@ -1597,6 +1673,47 @@ private fun BackgroundAssetGridTile(
   }
 }
 
+private fun Modifier.pinchToAdjustGrid(
+  columns: Int,
+  onColumnsChanged: (Int) -> Unit,
+): Modifier =
+  pointerInput(columns) {
+    awaitEachGesture {
+      awaitFirstDown(requireUnconsumed = false)
+      var previousDistance = 0f
+      var zoomAccumulator = 1f
+
+      while (true) {
+        val event = awaitPointerEvent()
+        val pointers = event.changes.filter { it.pressed }.take(2)
+        if (pointers.isEmpty()) break
+        if (pointers.size < 2) {
+          previousDistance = 0f
+          continue
+        }
+
+        val dx = pointers[0].position.x - pointers[1].position.x
+        val dy = pointers[0].position.y - pointers[1].position.y
+        val distance = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+        if (previousDistance > 0f && distance > 0f) {
+          zoomAccumulator *= distance / previousDistance
+          when {
+            zoomAccumulator >= 1.25f && columns > 2 -> {
+              onColumnsChanged(columns - 1)
+              zoomAccumulator = 1f
+            }
+            zoomAccumulator <= 0.8f && columns < 8 -> {
+              onColumnsChanged(columns + 1)
+              zoomAccumulator = 1f
+            }
+          }
+        }
+        previousDistance = distance
+        pointers.forEach { it.consume() }
+      }
+    }
+  }
+
 @Composable
 private fun SelectionBottomBar(
   selectedCount: Int,
@@ -1608,76 +1725,70 @@ private fun SelectionBottomBar(
   modifier: Modifier = Modifier,
 ) {
   Surface(
-    shape = CircleShape,
+    shape = RoundedCornerShape(24.dp),
     color = MaterialTheme.colorScheme.surfaceContainer,
-    shadowElevation = 8.dp,
-    modifier = modifier.padding(horizontal = 16.dp).height(56.dp),
+    shadowElevation = 12.dp,
+    modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp),
   ) {
-    Row(
-      modifier = Modifier.padding(start = 16.dp, end = 6.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      Text(
-        text =
-          pluralStringResource(
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = pluralStringResource(
             R.plurals.smartalbum_selected_count_format,
             selectedCount,
             selectedCount,
           ),
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-
-      Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.clickable { if (isAllSelected) onDeselectAll() else onSelectAll() },
-      ) {
-        Text(
-          text =
-            if (isAllSelected) stringResource(R.string.smartalbum_deselect_all)
-            else stringResource(R.string.smartalbum_select_all),
-          style = MaterialTheme.typography.labelMedium,
+          style = MaterialTheme.typography.titleSmall,
           fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onSecondaryContainer,
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+          color = MaterialTheme.colorScheme.onSurface,
         )
-      }
-
-      Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = Modifier.clickable(enabled = selectedCount > 0) { onRemove() },
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+        Spacer(modifier = Modifier.weight(1f))
+        TextButton(
+          onClick = { if (isAllSelected) onDeselectAll() else onSelectAll() },
         ) {
-          Icon(
-            imageVector = Icons.Filled.Delete,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(30.dp),
-          )
-          Spacer(modifier = Modifier.width(6.dp))
           Text(
-            text = stringResource(R.string.smartalbum_remove),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = if (isAllSelected) stringResource(R.string.smartalbum_deselect_all)
+              else stringResource(R.string.smartalbum_select_all),
+            maxLines = 1,
+          )
+        }
+        IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
+          Icon(
+            imageVector = Icons.Default.Clear,
+            contentDescription = stringResource(R.string.cancel),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       }
 
-      IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+      Button(
+        onClick = onRemove,
+        enabled = selectedCount > 0,
+        modifier = Modifier.fillMaxWidth().height(60.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+          containerColor = MaterialTheme.colorScheme.error,
+          contentColor = MaterialTheme.colorScheme.onError,
+          disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+          disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+      ) {
         Icon(
-          imageVector = Icons.Default.Clear,
-          contentDescription = "Close selection",
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(20.dp),
+          imageVector = Icons.Filled.Delete,
+          contentDescription = null,
+          modifier = Modifier.size(36.dp),
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+          text = stringResource(R.string.smartalbum_remove),
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = FontWeight.Bold,
         )
       }
     }
@@ -2099,12 +2210,14 @@ private fun PhotoDetailDialog(
                     onClick = {
                       logButtonClick("smartalbum_photo_detail_delete")
                       showDeletePhotoConfirmation = true
-                    }
+                    },
+                    modifier = Modifier.size(56.dp),
                   ) {
                     Icon(
                       Icons.Filled.Delete,
                       contentDescription = "Löschen",
-                      modifier = Modifier.size(28.dp),
+                      tint = MaterialTheme.colorScheme.error,
+                      modifier = Modifier.size(44.dp),
                     )
                   }
                   IconButton(
